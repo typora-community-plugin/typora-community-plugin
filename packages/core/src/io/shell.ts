@@ -14,6 +14,9 @@ export class CommandCancelledError extends Error {
 
   constructor(message = 'Command cancelled.') {
     super(message)
+    // The ES5 build returns a plain `Error` from `super()`. Restore the
+    // prototype so `instanceof` works.
+    Object.setPrototypeOf(this, new.target.prototype)
     this.name = 'CommandCancelledError'
   }
 }

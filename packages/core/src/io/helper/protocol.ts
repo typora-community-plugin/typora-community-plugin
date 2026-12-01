@@ -51,6 +51,9 @@ export class HelperOpError extends Error {
 
   constructor(code: string, message: string) {
     super(message)
+    // The ES5 build returns a plain `Error` from `super()`. Restore the
+    // prototype so `instanceof` works.
+    Object.setPrototypeOf(this, new.target.prototype)
     this.name = 'HelperOpError'
     this.code = code
   }
@@ -60,6 +63,10 @@ export class HelperOpError extends Error {
 export class HelperUnavailableError extends Error {
   constructor(message = 'Helper is unavailable.') {
     super(message)
+    // The ES5 build returns a plain `Error` from `super()`. `viaHelper()`,
+    // `MacFS.exists()` and `MacFS.stat()` fall back to the bridge or shell, and
+    // `MacHelper._request()` retries, only on `instanceof HelperUnavailableError`.
+    Object.setPrototypeOf(this, new.target.prototype)
     this.name = 'HelperUnavailableError'
   }
 }

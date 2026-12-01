@@ -198,6 +198,37 @@ describe('MacFS', () => {
     expect(shellRun).toHaveBeenCalledWith(`ls ${Shell.escape('/plugins')}`)
   })
 
+  // Runs the native classes, so it covers the fallback path but not the ES5 prototype bug, which `test/io/es5-errors.test.ts` covers.
+  test('falls back on the first listDirs call when typora-helper is not installed', async () => {
+    macHelper.reset()
+    const originalFile = (globalThis as any).File
+    ;(globalThis as any).File = { isMac: true }
+    // No runtime.json and no binary at either Homebrew path.
+    callSync.mockImplementation((method: string) => {
+      if (method === 'path.readTextLimited') return '{"error":"stat"}'
+      throw new Error('ENOENT')
+    })
+    callHandler.mockImplementation((channel: string, _payload: any, callback: (value: any) => void) => {
+      callback(channel === 'library.listDocsUnder'
+        ? { name: 'plugins', subdir: [{ name: 'a', path: '/plugins/a' }], content: [] }
+        : false)
+    })
+
+    try {
+      expect(macHelper.isEnabled()).toBe(true)
+
+      await expect(fs.listDirs('/plugins')).resolves.toEqual(['a'])
+
+      expect(macHelper.isEnabled()).toBe(false)
+      expect(callHandler).toHaveBeenCalledWith('library.listDocsUnder', '/plugins', expect.any(Function))
+      expect(shellRun).not.toHaveBeenCalled()
+    }
+    finally {
+      macHelper.reset()
+      ;(globalThis as any).File = originalFile
+    }
+  })
+
   test('lists files recursively with mtimes through library.listDocsUnder', async () => {
     const tree: Record<string, any> = {
       '/vault': {
