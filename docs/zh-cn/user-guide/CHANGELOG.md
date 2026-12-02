@@ -1,5 +1,9 @@
 # 更新日志
 
+## v2.10.97
+
+- fix(core/io): 修复在 macOS 下无法加载插件的问题 by @tommy-amzn [#122](https://github.com/typora-community-plugin/typora-community-plugin/issues/122)
+
 ## v2.10.96
 
 - feat(core/io/helper): 新增 macOS 文件操作助手客户端，通过本地助手读写文件减少在 macOS 中使用 Typora v1.14.16 时反复弹出授权对话框 [#116](https://github.com/typora-community-plugin/typora-community-plugin/issues/116)

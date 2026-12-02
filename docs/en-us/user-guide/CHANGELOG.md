@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.10.97
+
+- fix(core/io): fix plugins failing to load on macOS. by @tommy-amzn [#122](https://github.com/typora-community-plugin/typora-community-plugin/issues/122)
+
 ## v2.10.96
 
 - feat(core/io/helper): add a macOS file operation helper client; read and write files through a local helper to reduce repeated authorization dialogs when using Typora v1.14.16 on macOS [#116](https://github.com/typora-community-plugin/typora-community-plugin/issues/116)
