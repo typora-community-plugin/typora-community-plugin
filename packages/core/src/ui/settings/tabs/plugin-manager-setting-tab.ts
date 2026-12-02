@@ -150,35 +150,53 @@ export class PluginManagerSettingTab extends SettingTab {
         }
       })
 
+      // Update and Uninstall share one busy state per plugin: a second click
+      // while either runs would uninstall or download the plugin twice.
+      const actionButtons: HTMLButtonElement[] = []
+      let busy = false
+      const runExclusive = (task: () => Promise<unknown>) => {
+        if (busy) return
+        busy = true
+        actionButtons.forEach(b => b.disabled = true)
+        task()
+          .catch(() => { })
+          .finally(() => {
+            busy = false
+            actionButtons.forEach(b => b.disabled = false)
+          })
+      }
+
       setting.addButton(button => {
         if (!isInMarketplace || !info.newestVersion) {
           button.style.display = 'none'
         }
 
+        actionButtons.push(button)
         button.classList.add('primary')
         button.title = t.update
         button.innerHTML = '<span class="fa fa-repeat"></span>'
-        button.onclick = () => {
+        button.onclick = () => runExclusive(() =>
           plugins.updatePlugin(manifest.id)
             .then(() => {
               const info = marketplace.getPlugin(manifest.id)!
               info.newestVersion = undefined
               this.renderPluginList()
             })
-        }
+        )
       })
 
       setting.addButton(button => {
+        actionButtons.push(button)
         button.classList.add('danger')
         button.title = t.uninstall
         button.innerHTML = '<span class="fa fa-trash-o"></span>'
-        button.onclick = () => {
+        button.onclick = () => runExclusive(() =>
           plugins.uninstallPlugin(manifest.id)
             .then(() => {
               setting.containerEl.remove()
               this.refreshTabPill()
             })
-        }
+        )
       })
     })
   }
