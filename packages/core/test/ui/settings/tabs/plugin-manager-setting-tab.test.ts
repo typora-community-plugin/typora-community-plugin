@@ -138,7 +138,7 @@ describe('PluginManagerSettingTab repeated clicks', () => {
     expect(button(tab, 'Update').disabled).toBe(true)
   })
 
-  it('enables the buttons again after a failed operation and reports the error', async () => {
+  it('enables the buttons again after a failed operation, without a second report', async () => {
     const op = deferred()
     plugins.uninstallPlugin.mockReturnValueOnce(op.promise)
     const tab = createTab()
@@ -149,7 +149,8 @@ describe('PluginManagerSettingTab repeated clicks', () => {
 
     expect(button(tab, 'Uninstall').disabled).toBe(false)
     expect(button(tab, 'Update').disabled).toBe(false)
-    expect(Notice.error).toHaveBeenCalledWith('disk busy')
+    // PluginManager reports a rejected removal or install itself.
+    expect(Notice.error).not.toHaveBeenCalled()
   })
 
   it('enables the buttons again when Uninstall throws before returning a promise', async () => {

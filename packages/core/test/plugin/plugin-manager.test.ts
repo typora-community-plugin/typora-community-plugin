@@ -473,6 +473,16 @@ describe('PluginManager manifests and lifecycle', () => {
     expect((manager as any).config.writeConfigJson).toHaveBeenCalledWith('plugins', {})
   })
 
+  test('uninstallPlugin reports a failed removal and still rejects', async () => {
+    const manager = createManager()
+    manager.manifests[ID] = manifest({ dir: '/plugins/test' })
+    vi.mocked(fs.remove).mockRejectedValueOnce(new Error('EBUSY: resource busy or locked'))
+
+    await expect(manager.uninstallPlugin(ID)).rejects.toThrow('EBUSY')
+
+    expect(Notice.error).toHaveBeenCalledWith('EBUSY: resource busy or locked')
+  })
+
   test('the enabled config is saved with sorted keys', () => {
     const manager = createManager()
     manager.enabledPlugins = { b: true, a: false }

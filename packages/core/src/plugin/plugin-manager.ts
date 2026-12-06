@@ -258,6 +258,13 @@ export class PluginManager {
     delete this.enabledPlugins[id]
     this._saveEnabledConfig()
     return fs.remove(manifest.dir!)
+      .catch(error => {
+        // Report here, as installPlugin does, so a failed removal is shown
+        // once whether Uninstall or Update started it.
+        this.logger.error(error)
+        Notice.error(error.message)
+        throw error
+      })
   }
 
   private _getEnabledConfig() {

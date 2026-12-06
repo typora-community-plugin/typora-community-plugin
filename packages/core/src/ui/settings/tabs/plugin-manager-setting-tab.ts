@@ -140,14 +140,15 @@ export class PluginManagerSettingTab extends SettingTab {
     try {
       running = Promise.resolve(task())
     } catch (error) {
+      // PluginManager reports its own failed installs and removals. A throw
+      // before any promise exists has no report yet, so show it here.
+      Notice.error(error instanceof Error ? error.message : String(error))
       running = Promise.reject(error)
     }
 
     running
       .catch(error => {
         this.logger.error(error)
-        // A failed install already shows its own notice; a failed uninstall has none.
-        if (action === 'uninstall') Notice.error(error?.message ?? String(error))
         // uninstallPlugin drops the manifest before it removes the folder, so a
         // failure can leave a row with no plugin behind it. Redraw from `manifests`.
         this.renderPluginList()
