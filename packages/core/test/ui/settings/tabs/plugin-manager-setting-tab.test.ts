@@ -1,4 +1,5 @@
 import 'src/setup-test-env'
+import { Notice } from 'src/ui/components/notice'
 import { PluginManagerSettingTab } from 'src/ui/settings/tabs/plugin-manager-setting-tab'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -41,7 +42,14 @@ beforeEach(() => {
   }
 })
 
-afterEach(() => vi.useRealTimers())
+beforeEach(() => {
+  vi.spyOn(Notice, 'error').mockImplementation(() => ({}) as any)
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+})
 
 function createTab() {
   const tab = new PluginManagerSettingTab(
@@ -58,8 +66,16 @@ function createTab() {
   return tab
 }
 
-function button(tab: PluginManagerSettingTab, title: string) {
-  return tab.containerEl.querySelector<HTMLButtonElement>(`.typ-plugin-item[data-id="acme"] button[title="${title}"]`)!
+function row(tab: PluginManagerSettingTab, id = 'acme') {
+  return tab.containerEl.querySelector<HTMLElement>(`.typ-plugin-item[data-id="${id}"]`)
+}
+
+function button(tab: PluginManagerSettingTab, title: string, id = 'acme') {
+  return row(tab, id)!.querySelector<HTMLButtonElement>(`button[title="${title}"]`)!
+}
+
+function checkbox(tab: PluginManagerSettingTab, id = 'acme') {
+  return row(tab, id)!.querySelector<HTMLInputElement>('input[type="checkbox"]')!
 }
 
 /** Dispatch a click directly, as a disabled button would not stop a scripted click. */
@@ -122,11 +138,9 @@ describe('PluginManagerSettingTab repeated clicks', () => {
     expect(button(tab, 'Update').disabled).toBe(true)
   })
 
-  it('enables the buttons again after a failed operation, so it can be retried', async () => {
+  it('enables the buttons again after a failed operation and reports the error', async () => {
     const op = deferred()
     plugins.uninstallPlugin.mockReturnValueOnce(op.promise)
-    const unhandled = vi.fn()
-    process.on('unhandledRejection', unhandled)
     const tab = createTab()
 
     press(button(tab, 'Uninstall'))
@@ -135,11 +149,135 @@ describe('PluginManagerSettingTab repeated clicks', () => {
 
     expect(button(tab, 'Uninstall').disabled).toBe(false)
     expect(button(tab, 'Update').disabled).toBe(false)
+    expect(Notice.error).toHaveBeenCalledWith('disk busy')
+  })
 
-    plugins.uninstallPlugin.mockReturnValueOnce(Promise.resolve())
+  it('enables the buttons again when Uninstall throws before returning a promise', async () => {
+    // The real uninstallPlugin throws synchronously when the manifest is already gone.
+    plugins.uninstallPlugin.mockImplementationOnce(() => {
+      throw new TypeError("Cannot read properties of undefined (reading 'dir')")
+    })
+    const tab = createTab()
+
+    press(button(tab, 'Uninstall'))
+    await settle()
+
+    expect(button(tab, 'Uninstall').disabled).toBe(false)
+    expect(button(tab, 'Update').disabled).toBe(false)
+    expect(Notice.error).toHaveBeenCalledWith("Cannot read properties of undefined (reading 'dir')")
+  })
+
+  it('redraws the list after a failed Uninstall, so no row outlives its manifest', async () => {
+    // The real uninstallPlugin drops the manifest before it removes the folder.
+    plugins.uninstallPlugin.mockImplementationOnce((id: string) => {
+      delete plugins.manifests[id]
+      return Promise.reject(new Error('EBUSY'))
+    })
+    const tab = createTab()
+
+    press(button(tab, 'Uninstall'))
+    await settle()
+
+    expect(row(tab)).toBeNull()
+  })
+})
+
+
+describe('PluginManagerSettingTab busy state across redraws', () => {
+
+  it('keeps a plugin busy when the tab is shown again during an Update', async () => {
+    plugins.updatePlugin.mockReturnValue(deferred().promise)
+    const tab = createTab()
+
+    press(button(tab, 'Update'))
+    tab.onshow()
+
+    expect(button(tab, 'Update').disabled).toBe(true)
+    expect(button(tab, 'Uninstall').disabled).toBe(true)
+    press(button(tab, 'Uninstall'))
+    expect(plugins.uninstallPlugin).not.toHaveBeenCalled()
+  })
+
+  it('keeps a plugin busy when a search redraws the list during an Update', async () => {
+    plugins.updatePlugin.mockReturnValue(deferred().promise)
+    const tab = createTab()
+
+    press(button(tab, 'Update'))
+    const search = tab.containerEl.querySelector<HTMLInputElement>('input:not([type="checkbox"])')!
+    search.value = 'acme'
+    search.dispatchEvent(new Event('input'))
+    vi.advanceTimersByTime(500)
+
+    press(button(tab, 'Update'))
+    expect(plugins.updatePlugin).toHaveBeenCalledTimes(1)
+  })
+
+  it('enables the redrawn row once the operation finishes', async () => {
+    const op = deferred()
+    plugins.updatePlugin.mockReturnValue(op.promise)
+    const tab = createTab()
+
+    press(button(tab, 'Update'))
+    tab.onshow()
+    op.reject(new Error('offline'))
+    await settle()
+
+    expect(button(tab, 'Update').disabled).toBe(false)
+    expect(button(tab, 'Uninstall').disabled).toBe(false)
+  })
+
+  it('removes the redrawn row once an Uninstall finishes', async () => {
+    const op = deferred()
+    plugins.uninstallPlugin.mockReturnValue(op.promise)
+    const tab = createTab()
+
+    press(button(tab, 'Uninstall'))
+    tab.onshow()
+    op.resolve()
+    await settle()
+
+    expect(row(tab)).toBeNull()
+  })
+
+  it('disables the enable checkbox while an operation runs', async () => {
+    const op = deferred()
+    plugins.updatePlugin.mockReturnValue(op.promise)
+    const tab = createTab()
+
+    press(button(tab, 'Update'))
+    expect(checkbox(tab).disabled).toBe(true)
+
+    op.resolve()
+    await settle()
+    expect(checkbox(tab).disabled).toBe(false)
+  })
+
+  it('leaves another plugin untouched while one is busy', async () => {
+    plugins.manifests.beta = { id: 'beta', name: 'Beta', description: 'Beta plugin', version: '1.0.0', author: 'Beta', position: 'global' }
+    plugins.uninstallPlugin.mockReturnValue(deferred().promise)
+    const tab = createTab()
+
     press(button(tab, 'Uninstall'))
 
+    expect(button(tab, 'Uninstall', 'beta').disabled).toBe(false)
+    expect(checkbox(tab, 'beta').disabled).toBe(false)
+    press(button(tab, 'Uninstall', 'beta'))
     expect(plugins.uninstallPlugin).toHaveBeenCalledTimes(2)
-    process.off('unhandledRejection', unhandled)
+  })
+
+  it('marks the busy row and shows a spinner on the running button', async () => {
+    const op = deferred()
+    plugins.updatePlugin.mockReturnValue(op.promise)
+    const tab = createTab()
+
+    press(button(tab, 'Update'))
+    expect(row(tab)!.getAttribute('aria-busy')).toBe('true')
+    expect(button(tab, 'Update').querySelector('.fa-spinner')).not.toBeNull()
+    expect(button(tab, 'Uninstall').querySelector('.fa-spinner')).toBeNull()
+
+    op.resolve()
+    await settle()
+    expect(row(tab)!.hasAttribute('aria-busy')).toBe(false)
+    expect(button(tab, 'Update').querySelector('.fa-spinner')).toBeNull()
   })
 })
