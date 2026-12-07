@@ -1,12 +1,28 @@
 import './plugin-manager-setting-tab.scss'
 import { useService } from 'src/common/service'
 import type { PluginManifest } from "src/plugin/plugin-manifest"
+import { Notice } from 'src/ui/components/notice'
 import { debounce, format } from "src/utils"
 import * as versions from "src/utils/versions"
 import { SettingTab } from "../setting-tab"
 
 
+type PluginAction = 'update' | 'uninstall'
+
+const ACTION_ICONS: Record<PluginAction, string> = {
+  update: 'fa-repeat',
+  uninstall: 'fa-trash-o',
+}
+
+
 export class PluginManagerSettingTab extends SettingTab {
+
+  /**
+   * Plugins with an Update or Uninstall in flight, and which one. The state
+   * lives on the tab rather than on a row, because the list is redrawn while
+   * an operation runs (search, tab switch, config switch, marketplace load).
+   */
+  private busyPlugins = new Map<string, PluginAction>()
 
   get name() {
     return this.i18n.t.settingTabs.plugins.name
@@ -17,6 +33,7 @@ export class PluginManagerSettingTab extends SettingTab {
     private i18n = useService('i18n'),
     private plugins = useService('plugin-manager'),
     private settingsModal = useService('settings-modal'),
+    private logger = useService('logger', ['PluginManagerSettingTab']),
   ) {
     super()
 
@@ -108,6 +125,68 @@ export class PluginManagerSettingTab extends SettingTab {
       .forEach(el => el.remove())
   }
 
+  /**
+   * Runs one Update or Uninstall at a time per plugin. Further clicks on the
+   * same plugin are ignored until it settles, even if the list is redrawn.
+   */
+  private runExclusive(id: string, action: PluginAction, task: () => Promise<unknown>) {
+    if (this.busyPlugins.has(id)) return
+    this.busyPlugins.set(id, action)
+    this.showBusy(id)
+
+    // Start the task now, but turn a throw before it returns a promise into a
+    // rejection, so the busy state is always released.
+    let running: Promise<unknown>
+    try {
+      running = Promise.resolve(task())
+    } catch (error) {
+      // PluginManager reports its own failed installs and removals. A throw
+      // before any promise exists has no report yet, so show it here.
+      Notice.error(error instanceof Error ? error.message : String(error))
+      running = Promise.reject(error)
+    }
+
+    running
+      .catch(error => {
+        this.logger.error(error)
+        // uninstallPlugin drops the manifest before it removes the folder, so a
+        // failure can leave a row with no plugin behind it. Redraw from `manifests`.
+        this.renderPluginList()
+      })
+      .finally(() => {
+        this.busyPlugins.delete(id)
+        this.showBusy(id)
+      })
+  }
+
+  /** The rows currently drawn for a plugin. */
+  private pluginRows(id: string) {
+    return Array.from(this.containerEl.querySelectorAll<HTMLElement>('.typ-plugin-item'))
+      .filter(row => row.dataset.id === id)
+  }
+
+  /** Shows a plugin's busy state on its row, as the row is currently drawn. */
+  private showBusy(id: string) {
+    this.pluginRows(id).forEach(row => this.applyBusy(row, id))
+  }
+
+  private applyBusy(row: HTMLElement, id: string) {
+    const action = this.busyPlugins.get(id)
+
+    if (action) row.setAttribute('aria-busy', 'true')
+    else row.removeAttribute('aria-busy')
+
+    row.querySelectorAll<HTMLInputElement | HTMLButtonElement>('[data-busy-control]')
+      .forEach(control => control.disabled = !!action)
+
+    row.querySelectorAll<HTMLButtonElement>('button[data-action]')
+      .forEach(button => {
+        const own = button.dataset.action as PluginAction
+        const icon = own === action ? 'fa-spinner fa-spin' : ACTION_ICONS[own]
+        button.innerHTML = `<span class="fa ${icon}"></span>`
+      })
+  }
+
   private renderPlugin(manifest: PluginManifest) {
     const { plugins } = this
     const { marketplace } = plugins
@@ -141,7 +220,11 @@ export class PluginManagerSettingTab extends SettingTab {
 
       setting.addDescription(info?.description || manifest.description)
 
+      // While an Update or Uninstall runs, the manifest is gone from
+      // `plugins.manifests`, so enabling the plugin would fail: the checkbox
+      // shares the busy state with both buttons.
       setting.addCheckbox(checkbox => {
+        checkbox.dataset.busyControl = ''
         checkbox.checked = plugins.enabledPlugins[manifest.id]
         checkbox.onclick = () => {
           checkbox.checked
@@ -155,31 +238,37 @@ export class PluginManagerSettingTab extends SettingTab {
           button.style.display = 'none'
         }
 
+        button.dataset.busyControl = ''
+        button.dataset.action = 'update'
         button.classList.add('primary')
         button.title = t.update
-        button.innerHTML = '<span class="fa fa-repeat"></span>'
-        button.onclick = () => {
+        button.onclick = () => this.runExclusive(manifest.id, 'update', () =>
           plugins.updatePlugin(manifest.id)
             .then(() => {
               const info = marketplace.getPlugin(manifest.id)!
               info.newestVersion = undefined
               this.renderPluginList()
             })
-        }
+        )
       })
 
       setting.addButton(button => {
+        button.dataset.busyControl = ''
+        button.dataset.action = 'uninstall'
         button.classList.add('danger')
         button.title = t.uninstall
-        button.innerHTML = '<span class="fa fa-trash-o"></span>'
-        button.onclick = () => {
+        button.onclick = () => this.runExclusive(manifest.id, 'uninstall', () =>
           plugins.uninstallPlugin(manifest.id)
             .then(() => {
-              setting.containerEl.remove()
+              // The row may have been redrawn since the click; remove the current one.
+              this.pluginRows(manifest.id).forEach(row => row.remove())
               this.refreshTabPill()
             })
-        }
+        )
       })
+
+      // Draw the icons and any busy state carried over from an earlier render.
+      this.applyBusy(setting.containerEl, manifest.id)
     })
   }
 }
