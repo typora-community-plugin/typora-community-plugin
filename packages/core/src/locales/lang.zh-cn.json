@@ -129,7 +129,9 @@
       "readmeViewDesc": "下载并渲染该插件仓库的 README.md。",
       "readmeCollapse": "收起",
       "readmeLoading": "加载中…",
-      "readmeNotFound": "该仓库未找到 README。"
+      "readmeNotFound": "该仓库未找到 README。",
+      "unsupportedPlatform": "不支持 {0}",
+      "unsupportedPlatformDesc": "此插件仅支持 {0}。"
     },
     "plugins": {
       "name": "已安装插件",
