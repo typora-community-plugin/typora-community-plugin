@@ -101,6 +101,7 @@
       "coreCommands": "Core-Befehle",
       "pluginCommands": "Plugin-Befehle",
       "addHotkey": "Tastenkürzel hinzufügen",
+      "removeHotkey": "Tastenkürzel {0} entfernen",
       "waitHotkey": "Tastenkürzel drücken..."
     },
     "internalPlugins": {

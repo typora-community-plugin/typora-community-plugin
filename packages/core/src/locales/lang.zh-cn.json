@@ -101,6 +101,7 @@
       "coreCommands": "核心命令",
       "pluginCommands": "插件命令",
       "addHotkey": "添加快捷键",
+      "removeHotkey": "删除快捷键 {0}",
       "waitHotkey": "请按下快捷键..."
     },
     "internalPlugins": {

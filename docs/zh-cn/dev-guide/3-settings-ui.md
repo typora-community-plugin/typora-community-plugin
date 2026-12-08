@@ -108,7 +108,7 @@ abstract class SettingTab extends View {
 | `addTextArea(build)` | 在信息区添加多行文本域。 |
 | `addSelect(options \| build)` | 添加下拉框（`@beta`）。 |
 | `addTag(text, build?)` | 添加标签，位于名称后的控制区最前面。 |
-| `addRemovableTag(text, onClose?)` | 添加带关闭按钮的标签。 |
+| `addRemovableTag(text, onClose?, closeLabel?)` | 添加带关闭按钮的标签，该按钮可用键盘操作；`closeLabel` 为屏幕阅读器提供按钮名称，例如“删除快捷键 Ctrl + K”。 |
 | `addTable(build)` | 添加可编辑表格（`@beta`）。 |
 | `addSidebarLayout(options, onSelect)` | 添加「侧边栏 + 面板」布局（`@beta`）。 |
 

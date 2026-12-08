@@ -108,7 +108,7 @@ Each `addSetting()` callback receives a `SettingItem`:
 | `addTextArea(build)` | Add a multi-line textarea in the info area. |
 | `addSelect(options \| build)` | Add a select (`@beta`). |
 | `addTag(text, build?)` | Add a tag, placed first in the control area after the name. |
-| `addRemovableTag(text, onClose?)` | Add a tag with a close button. |
+| `addRemovableTag(text, onClose?, closeLabel?)` | Add a tag with a close button that the keyboard can reach; `closeLabel` names the button for screen readers, e.g. "Remove hotkey Ctrl + K". |
 | `addTable(build)` | Add an editable table (`@beta`). |
 | `addSidebarLayout(options, onSelect)` | Add a "sidebar + panel" layout (`@beta`). |
 

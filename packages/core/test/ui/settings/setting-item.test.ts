@@ -2,6 +2,8 @@ import 'src/setup-test-env'
 import { SettingContainer, SettingItem } from 'src/ui/settings/setting-item'
 import { describe, expect, it, vi } from 'vitest'
 
+const noopClose = () => { }
+
 
 describe('SettingItem.addBadge', () => {
   it('auto-creates a name when none exists', () => {
@@ -185,6 +187,28 @@ describe('SettingItem builders', () => {
     setting.addRemovableTag('beta', onClose)
     ;(setting.controls.querySelector('.typ-tag.removable .typ-close') as HTMLElement).click()
     expect(onClose).toHaveBeenCalled()
+  })
+
+  it('addRemovableTag makes the close control a button that the keyboard can reach', () => {
+    const setting = create()
+
+    setting.addRemovableTag('alpha', noopClose, 'Remove alpha')
+
+    const close = setting.controls.querySelector('.typ-tag.removable .typ-close')!
+    expect(close.tagName).toBe('BUTTON')
+    expect(close.getAttribute('type')).toBe('button')
+    expect(close.getAttribute('aria-label')).toBe('Remove alpha')
+    expect((close as HTMLElement).title).toBe('Remove alpha')
+  })
+
+  it('addRemovableTag leaves the close button unnamed when no label is given', () => {
+    const setting = create()
+
+    setting.addRemovableTag('alpha')
+
+    const close = setting.controls.querySelector('.typ-tag.removable .typ-close')!
+    expect(close.tagName).toBe('BUTTON')
+    expect(close.hasAttribute('aria-label')).toBe(false)
   })
 
   it('addTable builds an editable table into the container', () => {
