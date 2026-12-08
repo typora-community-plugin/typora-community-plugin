@@ -16,6 +16,18 @@ const platformIcons: Record<string, string> = {
   win32: 'windows',
 }
 
+/** Product names, the same in every language. */
+const platformNames: Record<string, string> = {
+  darwin: 'macOS',
+  linux: 'Linux',
+  win32: 'Windows',
+}
+
+function platformIcon(p: string) {
+  const name = platformNames[p] ?? p
+  return `<span class="fa fa-${platformIcons[p]}" role="img" aria-label="${name}" title="${name}"></span>`
+}
+
 export type PluginMarketplaceSettings = {
   downloader: string
   githubProxy: string
@@ -208,7 +220,7 @@ export class PluginMarketplaceSettingTab extends SettingTab {
 
           downloads ? `<span class="typ-plugin-meta" title="${t.downloads}"><span class="fa fa-download"></span> ${downloads}</span>` : '',
 
-          `<span class="typ-plugin-meta">OS: ${info.platforms.map(p => `<span class="fa fa-${platformIcons[p]}"></span>`).join(' ')}</span>`,
+          `<span class="typ-plugin-meta">OS: ${info.platforms.map(platformIcon).join(' ')}</span>`,
         )
       })
       setting.addDescription(info.description)
@@ -224,7 +236,16 @@ export class PluginMarketplaceSettingTab extends SettingTab {
         mdRenderer: this.mdRenderer,
       }).addButtonTo(setting)
 
-      if (!info.platforms.includes(platform())) return
+      // Without a reason, a row with no install buttons looks like a display fault.
+      if (!info.platforms.includes(platform())) {
+        setting.addTag(format(t.unsupportedPlatform, [platformNames[platform()] ?? platform()]), el => {
+          el.classList.add('typ-plugin-unsupported')
+          el.title = format(t.unsupportedPlatformDesc, [
+            info.platforms.map(p => platformNames[p] ?? p).join(', '),
+          ])
+        })
+        return
+      }
       if (this.plugins.manifests[info.id]) return
 
       setting.addButton(button => {

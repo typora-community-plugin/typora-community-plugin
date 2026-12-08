@@ -128,7 +128,9 @@
       "readmeViewDesc": "Lädt die README.md dieses Plugin-Repositories herunter und rendert sie.",
       "readmeCollapse": "Einklappen",
       "readmeLoading": "Wird geladen…",
-      "readmeNotFound": "Kein README in diesem Repository gefunden."
+      "readmeNotFound": "Kein README in diesem Repository gefunden.",
+      "unsupportedPlatform": "Nicht verfügbar für {0}",
+      "unsupportedPlatformDesc": "Dieses Plugin unterstützt nur {0}."
     },
     "plugins": {
       "name": "Installierte Plugins",
