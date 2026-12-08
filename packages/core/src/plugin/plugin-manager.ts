@@ -6,6 +6,7 @@ import path from 'src/path'
 import { Notice } from 'src/ui/components/notice'
 import { debounced, format } from 'src/utils'
 import * as versions from 'src/utils/versions'
+import { bridge, File, JSBridge } from 'typora'
 import type { Plugin } from "./plugin"
 import type { PluginManifest, PluginPosition } from "./plugin-manifest"
 import type { PluginMarketplace } from './plugin-marketplace'
@@ -249,6 +250,35 @@ export class PluginManager {
     return marketplace.installPlugin(info, manifest.position!)
       .then(() => isEnabled ? this.enablePlugin(id) : undefined)
       .then(() => { Notice.success(format(t.updateSuccessful, manifest)) })
+  }
+
+  /**
+   * Open an installed plugin's folder in the system file manager, the way
+   * Typora's own `JSBridge.openFolder` does. On macOS that is a bridge call,
+   * so it runs no shell command and asks for no confirmation.
+   */
+  async openPluginFolder(id: string) {
+    const manifest = this.manifests[id]
+    const dir = manifest?.dir
+    const exists = !!dir && await fs.isDirectory(dir).catch(() => false)
+
+    if (!exists) {
+      Notice.error(format(this.i18n.t.pluginManager.folderNotFound, manifest ?? { name: id }))
+      return
+    }
+
+    // Report a failure here: the caller is a click handler with nowhere to send it.
+    try {
+      if (File.isMac) {
+        bridge.callHandler('path.openFolderInFinder', dir)
+      }
+      else {
+        await JSBridge.invoke('shell.openItem', dir)
+      }
+    } catch (error) {
+      this.logger.error(error)
+      Notice.error(error instanceof Error ? error.message : String(error))
+    }
   }
 
   uninstallPlugin(id: string) {
