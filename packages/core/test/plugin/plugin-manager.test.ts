@@ -3,6 +3,7 @@ import { registerService } from 'src/common/service'
 import fs from 'src/io/fs/filesystem'
 import { PluginManager } from 'src/plugin/plugin-manager'
 import { Notice } from 'src/ui/components/notice'
+import { File } from 'typora'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 vi.mock('src/io/fs/filesystem', () => ({
@@ -178,6 +179,7 @@ describe('PluginManager manifests and lifecycle', () => {
           needNewerCoreVersion: 'need newer core for {name}',
           upToDate: '{name} is up to date',
           updateSuccessful: '{name} updated',
+          folderNotFound: 'no folder for {name}',
         },
       },
     }
@@ -481,6 +483,90 @@ describe('PluginManager manifests and lifecycle', () => {
     await expect(manager.uninstallPlugin(ID)).rejects.toThrow('EBUSY')
 
     expect(Notice.error).toHaveBeenCalledWith('EBUSY: resource busy or locked')
+  })
+
+  describe('openPluginFolder', () => {
+    const g = globalThis as any
+    let bridge: { callHandler: ReturnType<typeof vi.fn> }
+    let jsBridge: { invoke: ReturnType<typeof vi.fn> }
+
+    beforeEach(() => {
+      bridge = { callHandler: vi.fn() }
+      jsBridge = { invoke: vi.fn().mockResolvedValue(undefined) }
+      g.bridge = bridge
+      g.JSBridge = jsBridge
+    })
+
+    afterEach(() => {
+      File.isMac = false
+      delete g.bridge
+      delete g.JSBridge
+    })
+
+    test('opens the folder through the macOS bridge, without a shell command', async () => {
+      File.isMac = true
+      const manager = createManager()
+      manager.manifests[ID] = manifest({ dir: '/plugins/test' })
+
+      await manager.openPluginFolder(ID)
+
+      expect(bridge.callHandler).toHaveBeenCalledWith('path.openFolderInFinder', '/plugins/test')
+      expect(jsBridge.invoke).not.toHaveBeenCalled()
+    })
+
+    test('opens the folder with shell.openItem on Windows and Linux', async () => {
+      File.isMac = false
+      const manager = createManager()
+      manager.manifests[ID] = manifest({ dir: 'C:\\plugins\\test' })
+
+      await manager.openPluginFolder(ID)
+
+      expect(jsBridge.invoke).toHaveBeenCalledWith('shell.openItem', 'C:\\plugins\\test')
+      expect(bridge.callHandler).not.toHaveBeenCalled()
+    })
+
+    test('reports a folder that is gone instead of opening it', async () => {
+      vi.mocked(fs.isDirectory).mockResolvedValue(false)
+      const manager = createManager()
+      manager.manifests[ID] = manifest({ dir: '/plugins/test' })
+
+      await manager.openPluginFolder(ID)
+
+      expect(Notice.error).toHaveBeenCalledWith('no folder for Test Plugin')
+      expect(jsBridge.invoke).not.toHaveBeenCalled()
+      expect(bridge.callHandler).not.toHaveBeenCalled()
+    })
+
+    test('reports a failed open instead of rejecting', async () => {
+      jsBridge.invoke.mockRejectedValue(new Error('cannot open'))
+      const manager = createManager()
+      manager.manifests[ID] = manifest({ dir: '/plugins/test' })
+
+      await expect(manager.openPluginFolder(ID)).resolves.toBeUndefined()
+
+      expect(Notice.error).toHaveBeenCalledWith('cannot open')
+    })
+
+    test('reports a throw from the macOS bridge instead of rejecting', async () => {
+      File.isMac = true
+      bridge.callHandler.mockImplementation(() => { throw new Error('no handler') })
+      const manager = createManager()
+      manager.manifests[ID] = manifest({ dir: '/plugins/test' })
+
+      await expect(manager.openPluginFolder(ID)).resolves.toBeUndefined()
+
+      expect(Notice.error).toHaveBeenCalledWith('no handler')
+    })
+
+    test('reports a plugin without a known folder', async () => {
+      const manager = createManager()
+      manager.manifests[ID] = manifest({ dir: undefined })
+
+      await manager.openPluginFolder(ID)
+
+      expect(Notice.error).toHaveBeenCalledWith('no folder for Test Plugin')
+      expect(fs.isDirectory).not.toHaveBeenCalled()
+    })
   })
 
   test('the enabled config is saved with sorted keys', () => {

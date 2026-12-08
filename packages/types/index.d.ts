@@ -46,6 +46,7 @@ export declare var bridge: {
   //
   callHandler(cmd: "path.isDirectory", path: string, cb: (value: boolean) => void): void
   callHandler(cmd: "path.moveTo", opts: { source: string, folder: string }, cb: (param0: any) => void): void
+  callHandler(cmd: "path.openFolderInFinder", path: string): void
   callHandler(cmd: "path.openFile", opts: { url: string, relateToFolder: boolean }, cb: (success: boolean) => void): void
   callHandler(cmd: "path.openURL", url: string): void
   callHandler(cmd: "path.removeFiles", files: string[], cb?: (param0: any) => void): void

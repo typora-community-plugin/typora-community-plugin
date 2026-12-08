@@ -233,6 +233,16 @@ export class PluginManagerSettingTab extends SettingTab {
         }
       })
 
+      if (manifest.dir) {
+        setting.addButton(button => {
+          // An Update or Uninstall replaces or removes this folder.
+          button.dataset.busyControl = ''
+          button.title = t.openFolder
+          button.innerHTML = '<span class="fa fa-folder-open-o"></span>'
+          button.onclick = () => plugins.openPluginFolder(manifest.id)
+        })
+      }
+
       setting.addButton(button => {
         if (!isInMarketplace || !info.newestVersion) {
           button.style.display = 'none'

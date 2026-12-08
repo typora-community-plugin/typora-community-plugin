@@ -10,6 +10,7 @@ const t = {
   titleInstalled: 'Installed: {0}',
   update: 'Update',
   uninstall: 'Uninstall',
+  openFolder: 'Open plugin folder',
 }
 
 /** A promise the test settles by hand, to hold an operation in flight. */
@@ -27,7 +28,7 @@ beforeEach(() => {
   const info = { id: 'acme', description: 'Acme plugin', newestVersion: '1.1.0' }
   plugins = {
     manifests: {
-      acme: { id: 'acme', name: 'Acme', description: 'Acme plugin', version: '1.0.0', author: 'Acme', position: 'global' },
+      acme: { id: 'acme', name: 'Acme', description: 'Acme plugin', version: '1.0.0', author: 'Acme', position: 'global', dir: '/plugins/acme' },
     },
     enabledPlugins: { acme: true },
     marketplace: {
@@ -37,6 +38,7 @@ beforeEach(() => {
     },
     updatePlugin: vi.fn(),
     uninstallPlugin: vi.fn(),
+    openPluginFolder: vi.fn().mockResolvedValue(undefined),
     enablePlugin: vi.fn(),
     disablePlugin: vi.fn(),
   }
@@ -280,5 +282,36 @@ describe('PluginManagerSettingTab busy state across redraws', () => {
     await settle()
     expect(row(tab)!.hasAttribute('aria-busy')).toBe(false)
     expect(button(tab, 'Update').querySelector('.fa-spinner')).toBeNull()
+  })
+})
+
+
+describe('PluginManagerSettingTab open plugin folder', () => {
+
+  it('opens the plugin folder from its row', async () => {
+    const tab = createTab()
+
+    press(button(tab, 'Open plugin folder'))
+
+    expect(plugins.openPluginFolder).toHaveBeenCalledWith('acme')
+  })
+
+  it('offers no folder button when the plugin folder is unknown', async () => {
+    plugins.manifests.acme.dir = undefined
+    const tab = createTab()
+
+    expect(row(tab)!.querySelector('button[title="Open plugin folder"]')).toBeNull()
+  })
+
+  it('disables the folder button while an Update or Uninstall runs', async () => {
+    const op = deferred()
+    plugins.uninstallPlugin.mockReturnValue(op.promise)
+    plugins.manifests.beta = { id: 'beta', name: 'Beta', description: 'Beta plugin', version: '1.0.0', author: 'Beta', position: 'global', dir: '/plugins/beta' }
+    const tab = createTab()
+
+    press(button(tab, 'Uninstall', 'beta'))
+
+    expect(button(tab, 'Open plugin folder', 'beta').disabled).toBe(true)
+    expect(button(tab, 'Open plugin folder').disabled).toBe(false)
   })
 })

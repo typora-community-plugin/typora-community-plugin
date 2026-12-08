@@ -48,7 +48,8 @@
   "pluginManager": {
     "needNewerCoreVersion": "Plugin \"{name}\" benötigt eine höhere Version des Typora Community Plugin. Bitte auf Updates prüfen.",
     "upToDate": "Plugin \"{name}\" ist auf dem neuesten Stand.",
-    "updateSuccessful": "Das Plugin \"{name}\" wurde erfolgreich aktualisiert."
+    "updateSuccessful": "Das Plugin \"{name}\" wurde erfolgreich aktualisiert.",
+    "folderNotFound": "Der Ordner des Plugins \"{name}\" wurde nicht gefunden."
   },
   "pluginMarketplace": {
     "idNotCorrect": "Die ID des heruntergeladenen Plugins \"{name}\" stimmt nicht mit der vom Benutzer installierten ID überein.",
@@ -135,7 +136,8 @@
       "searchPlugin": "Plugins suchen:",
       "titleInstalled": "Installiertes Plugin ({0} installiert)",
       "update": "Aktualisieren",
-      "uninstall": "Deinstallieren"
+      "uninstall": "Deinstallieren",
+      "openFolder": "Plugin-Ordner öffnen"
     },
     "about": {
       "name": "Über",
