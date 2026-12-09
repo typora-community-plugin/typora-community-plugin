@@ -171,3 +171,110 @@ describe('SettingsModal navigation accessibility', () => {
     expect(added.tabIndex).toBe(0)
   })
 })
+
+describe('SettingsModal tab identity', () => {
+
+  /** Add a plugin tab and return it, its own nav item, and its disposer. */
+  function addPluginTab(name: string) {
+    const before = new Set(items())
+    const tab = new (stubTab(name))()
+    const dispose = modal.addGroupedTab(2, tab)
+    const entry = items().find(el => !before.has(el))!
+    return { tab, entry, dispose }
+  }
+
+  function twins() {
+    const first = addPluginTab('Twin')
+    const second = addPluginTab('Twin')
+    return { first, second, dispose: () => { first.dispose(); second.dispose() } }
+  }
+
+  it('opens the tab whose item was clicked when two tabs share a name', () => {
+    const { first, second, dispose } = twins()
+
+    second.entry.click()
+    expect(modal.activeTab).toBe(second.tab)
+    expect(second.entry.classList.contains('active')).toBe(true)
+    expect(first.entry.classList.contains('active')).toBe(false)
+
+    first.entry.click()
+    expect(modal.activeTab).toBe(first.tab)
+    dispose()
+  })
+
+  it('marks the item of the opened tab, not the first with its name', () => {
+    const { first, second, dispose } = twins()
+
+    modal.openTab(second.tab)
+
+    expect(second.entry.getAttribute('aria-current')).toBe('page')
+    expect(first.entry.hasAttribute('aria-current')).toBe(false)
+    dispose()
+  })
+
+  it('sets the pill on the given tab only', () => {
+    const { first, second, dispose } = twins()
+
+    modal.setTabPill(second.tab, 3)
+
+    expect(second.entry.querySelector('.typ-nav__badge')?.textContent).toBe('3')
+    expect(first.entry.querySelector('.typ-nav__badge')).toBeNull()
+    dispose()
+  })
+
+  it('removes the item of the removed tab and keeps its namesake', () => {
+    const { first, second } = twins()
+
+    second.dispose()
+
+    expect(second.entry.isConnected).toBe(false)
+    expect(first.entry.isConnected).toBe(true)
+    first.dispose()
+    expect(first.entry.isConnected).toBe(false)
+  })
+
+  it('handles a name with quotes', () => {
+    const name = 'Say "hi"'
+    const { tab, entry, dispose } = addPluginTab(name)
+
+    expect(entry.dataset.name).toBe(name)
+    expect(entry.querySelector('.typ-nav__item-name')!.textContent).toBe(name)
+
+    entry.click()
+    expect(modal.activeTab).toBe(tab)
+    modal.setTabPill(tab, 'new')
+    expect(entry.querySelector('.typ-nav__badge')?.textContent).toBe('new')
+
+    dispose()
+    expect(entry.isConnected).toBe(false)
+  })
+
+  it('shows a name with angle brackets as text, not markup', () => {
+    const name = 'A <b>bold</b> plugin'
+    const { entry, dispose } = addPluginTab(name)
+
+    expect(entry.querySelector('.typ-nav__item-name')!.textContent).toBe(name)
+    expect(entry.querySelector('b')).toBeNull()
+    dispose()
+  })
+
+  it('shows a pill as text, not markup', () => {
+    const { tab, entry, dispose } = addPluginTab('Pill Plugin')
+
+    modal.setTabPill(tab, '<i>2</i>')
+
+    expect(entry.querySelector('.typ-nav__badge')!.textContent).toBe('<i>2</i>')
+    expect(entry.querySelector('i')).toBeNull()
+    dispose()
+  })
+
+  it('leaves the open page alone when asked to open a tab it does not list', () => {
+    const { tab, dispose } = addPluginTab('Gone')
+    dispose()
+    item('About').click()
+
+    expect(() => modal.openTab(tab)).not.toThrow()
+    expect(modal.activeTab.name).toBe('About')
+    expect(item('About').getAttribute('aria-current')).toBe('page')
+  })
+})
