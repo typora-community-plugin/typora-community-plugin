@@ -78,8 +78,8 @@ abstract class SettingTab extends View {
 
 | 成员 | 说明 |
 | --- | --- |
-| `name` | 设置页在侧边栏显示的名称，必须实现。 |
-| `pill` | 显示在名称旁的小徽标，可选。 |
+| `name` | 设置页在侧边栏显示的名称（纯文本），必须实现。 |
+| `pill` | 显示在名称旁的小徽标（纯文本），可选。 |
 | `containerEl` | 设置页根元素（`.typ-setting-tab`）。刷新时用 `innerHTML = ''` 清空。 |
 | `addSettingTitle(text)` | 添加分组标题（`<h3>`）。 |
 | `addSetting(build)` | 创建一行设置，并交给 `build` 配置。 |

@@ -78,8 +78,8 @@ abstract class SettingTab extends View {
 
 | Member | Description |
 | --- | --- |
-| `name` | Name shown in the sidebar for this settings page; must be implemented. |
-| `pill` | Optional small badge shown next to the name. |
+| `name` | Name shown in the sidebar for this settings page, as plain text; must be implemented. |
+| `pill` | Optional small badge shown next to the name, as plain text. |
 | `containerEl` | Settings page root element (`.typ-setting-tab`). Clear it with `innerHTML = ''` when refreshing. |
 | `addSettingTitle(text)` | Add a group title (`<h3>`). |
 | `addSetting(build)` | Create a setting row and hand it to `build` for configuration. |

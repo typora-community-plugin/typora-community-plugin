@@ -48,6 +48,11 @@ export class SettingsModal extends Component {
 
   activeTab!: SettingTab
   private tabs: SettingTab[] = []
+  /**
+   * Each tab's own nav item. Lookups go through this map, not the tab's name,
+   * because two plugins may share a name and a name may hold any character.
+   */
+  private navItems = new Map<SettingTab, HTMLElement>()
 
   private _events = new PublicStickyEvents<SettingsModalEvents>('settings-modal')
 
@@ -142,8 +147,8 @@ export class SettingsModal extends Component {
     const item = (event.target as HTMLElement).closest('.typ-nav__item') as HTMLElement | null
     if (!item) return
 
-    const name = item.dataset.name!
-    this.openTab(this.tabs.find(tab => tab.name === name)!)
+    const tab = this.tabs.find(tab => this.navItems.get(tab) === item)
+    if (tab) this.openTab(tab)
   }
 
   /**
@@ -244,7 +249,9 @@ export class SettingsModal extends Component {
       setTimeout(() => this.openTab(this.activeTab))
     }
 
-    group.append(this.createNavItem(tab))
+    const item = this.createNavItem(tab)
+    this.navItems.set(tab, item)
+    group.append(item)
 
     if (groupIndex > 0) {
       this.sortGroup(group)
@@ -258,21 +265,33 @@ export class SettingsModal extends Component {
   }
 
   private createNavItem(tab: SettingTab) {
-    const item = html`<div class="typ-nav__item" data-name="${tab.name}" role="button" tabindex="0"></div>`
-    item.append(html`<span class="typ-nav__item-name">${tab.name}</span>`)
+    // Names and pills go in as text, never as markup, so any character shows
+    // as itself. `data-name` stays as a hook for styles and plugins.
+    const item = html`<div class="typ-nav__item" role="button" tabindex="0"></div>`
+    item.dataset.name = tab.name
+
+    const name = html`<span class="typ-nav__item-name"></span>`
+    name.textContent = tab.name
+    item.append(name)
 
     if (tab.pill !== undefined && tab.pill !== '') {
-      item.append(html`<span class="typ-nav__badge">${tab.pill}</span>`)
+      item.append(this.createBadge(tab.pill))
     }
 
     return item
+  }
+
+  private createBadge(pill: string | number) {
+    const badge = html`<span class="typ-nav__badge"></span>`
+    badge.textContent = String(pill)
+    return badge
   }
 
   /**
    * Set (or remove with `undefined`/`''`) the pill/badge of a tab's nav item.
    */
   setTabPill(tab: SettingTab, pill?: string | number) {
-    const item = this.sidebar.querySelector(`.typ-nav__item[data-name="${tab.name}"]`)
+    const item = this.navItems.get(tab)
     if (!item) return
 
     const badge = item.querySelector('.typ-nav__badge')
@@ -284,7 +303,7 @@ export class SettingsModal extends Component {
     if (badge) {
       badge.textContent = String(pill)
     } else {
-      item.append(html`<span class="typ-nav__badge">${pill}</span>`)
+      item.append(this.createBadge(pill))
     }
   }
 
@@ -301,7 +320,8 @@ export class SettingsModal extends Component {
   }
 
   removeTab(tab: SettingTab) {
-    this.sidebar.querySelector(`.typ-nav__item[data-name="${tab.name}"]`)?.remove()
+    this.navItems.get(tab)?.remove()
+    this.navItems.delete(tab)
     this.tabs = this.tabs.filter(t => t !== tab)
     if (this.filterInput?.value) {
       this.applyFilter()
@@ -309,11 +329,14 @@ export class SettingsModal extends Component {
   }
 
   openTab(tab: SettingTab) {
+    // A tab that was never added, or has been removed, has no page to show.
+    const item = this.navItems.get(tab)
+    if (!item) return
+
     const previous = this.sidebar.querySelector('.active')
     previous?.classList.remove('active')
     previous?.removeAttribute('aria-current')
 
-    const item = this.sidebar.querySelector(`[data-name="${tab.name}"]`)!
     item.classList.add('active')
     item.setAttribute('aria-current', 'page')
 
