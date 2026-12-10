@@ -228,16 +228,27 @@ export class SettingItem extends View {
     this.controls.prepend(el)
   }
 
-  addRemovableTag(text: string, onClose: () => void = noop) {
+  /**
+   * Add a tag with a close button that removes it. The close button is a real
+   * `<button>`, so it takes keyboard focus like any button (on macOS, when
+   * keyboard navigation is turned on) and Enter or Space presses it. Pass
+   * `closeLabel` to name it for screen readers and give it a tooltip, for
+   * example "Remove hotkey Ctrl + K"; without one the button has no name.
+   */
+  addRemovableTag(text: string, onClose: () => void = noop, closeLabel?: string) {
     this.addTag(text, el => {
       el.classList.add('removable')
 
-      $(`<span class="typ-icon typ-close"></span>`)
-        .on('click', () => {
-          el.remove()
-          onClose()
-        })
-        .appendTo(el)
+      const close = html`<button type="button" class="typ-icon typ-close"></button>` as HTMLButtonElement
+      if (closeLabel) {
+        close.setAttribute('aria-label', closeLabel)
+        close.title = closeLabel
+      }
+      close.onclick = () => {
+        el.remove()
+        onClose()
+      }
+      el.append(close)
     })
   }
 

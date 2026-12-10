@@ -101,6 +101,7 @@
       "coreCommands": "Core commands",
       "pluginCommands": "Plugin commands",
       "addHotkey": "Add hotkey",
+      "removeHotkey": "Remove hotkey {0}",
       "waitHotkey": "Press hotkey..."
     },
     "internalPlugins": {

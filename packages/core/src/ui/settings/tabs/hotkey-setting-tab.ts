@@ -2,7 +2,7 @@ import type { Command } from "src/command/command-manager"
 import { useEventBus } from "src/common/eventbus"
 import { useService } from "src/common/service"
 import { eventToHotkey, readableHotkey } from "src/hotkey-manager"
-import { debounce, html } from "src/utils"
+import { debounce, format, html } from "src/utils"
 import type { SettingItem } from "../setting-item"
 import { SettingTab } from "../setting-tab"
 
@@ -116,10 +116,14 @@ export class HotkeySettingTab extends SettingTab {
   private addHotkey(setting: SettingItem, id: string, hotkey: string) {
     hotkey = hotkey.split('+').join(' + ')
 
+    const removeLabel = format(this.i18n.t.settingTabs.hotkey.removeHotkey, [hotkey])
     setting.addRemovableTag(hotkey, () => {
       this.commands.setCommandHotkey(id, null)
       this.addCreateHotkeyButton(setting, id)
-    })
+      // The remove button has just left the page. Give focus to the add
+      // button that replaces it, so a keyboard user keeps their place.
+      setting.controls.querySelector<HTMLButtonElement>('button.typ-button')?.focus()
+    }, removeLabel)
   }
 
   private addCreateHotkeyButton(setting: SettingItem, id: string) {
@@ -150,12 +154,18 @@ export class HotkeySettingTab extends SettingTab {
             this.addHotkey(setting, id, hotkey)
             this.commands.setCommandHotkey(id, hotkey)
           }
+          // Enter presses the add button on keydown, so its keyup lands
+          // here. Ignore an Enter or Space keyup until this button has seen
+          // a fresh keydown, or that release is recorded as the hotkey.
+          let pressedHere = false
           el.onkeydown = event => {
+            if (!event.repeat) pressedHere = true
             if (!event.metaKey || event.repeat) return
             finish(event)
           }
           el.onkeyup = event => {
             if (event.metaKey) return
+            if (!pressedHere && (event.key === 'Enter' || event.key === ' ')) return
             finish(event)
           }
           setTimeout(() => el.focus())
