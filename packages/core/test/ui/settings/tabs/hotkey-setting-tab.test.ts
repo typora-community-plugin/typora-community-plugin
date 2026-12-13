@@ -10,6 +10,7 @@ const t = {
   coreCommands: 'Core commands',
   pluginCommands: 'Plugin commands',
   addHotkey: 'Add hotkey',
+  removeHotkey: 'Remove hotkey {0}',
   waitHotkey: 'Press hotkey...',
 }
 
@@ -139,11 +140,144 @@ describe('HotkeySettingTab command groups', () => {
   it('names the add-hotkey button, which shows only an icon', () => {
     const tab = createTab()
 
-    const buttons = tab.containerEl.querySelectorAll<HTMLButtonElement>('.typ-hotkey-item button')
+    const buttons = tab.containerEl.querySelectorAll<HTMLButtonElement>('.typ-hotkey-item button.typ-button')
     expect(buttons.length).toBeGreaterThan(0)
     for (const button of buttons) {
       expect(button.getAttribute('aria-label')).toBe('Add hotkey')
       expect(button.title).toBe('Add hotkey')
     }
+  })
+})
+
+describe('HotkeySettingTab hotkey removal', () => {
+
+  function hotkeyRow(tab: HotkeySettingTab, title: string) {
+    return [...tab.containerEl.querySelectorAll<HTMLElement>('.typ-hotkey-item')]
+      .find(row => row.querySelector('.typ-setting-name')!.textContent!.trim() === title)!
+  }
+
+  it('names the remove button after the hotkey it removes', () => {
+    const tab = createTab()
+
+    const remove = hotkeyRow(tab, 'Open Plugin Settings Modal')
+      .querySelector<HTMLButtonElement>('.typ-tag.removable button.typ-close')!
+    expect(remove.getAttribute('aria-label')).toBe('Remove hotkey Ctrl + .')
+    expect(remove.title).toBe('Remove hotkey Ctrl + .')
+  })
+
+  it('moves focus to the add-hotkey button after a removal', () => {
+    const tab = createTab()
+    const row = hotkeyRow(tab, 'Open Plugin Settings Modal')
+    const remove = row.querySelector<HTMLButtonElement>('button.typ-close')!
+
+    remove.focus()
+    remove.click()
+
+    const add = row.querySelector<HTMLButtonElement>('button.typ-button')!
+    expect(row.querySelector('.typ-tag')).toBeNull()
+    expect(add.getAttribute('aria-label')).toBe('Add hotkey')
+    expect(document.activeElement).toBe(add)
+  })
+})
+
+describe('HotkeySettingTab hotkey recording', () => {
+
+  /** Press the add button of an unbound command and return the wait button. */
+  function startRecording(tab: HotkeySettingTab) {
+    const row = [...tab.containerEl.querySelectorAll<HTMLElement>('.typ-hotkey-item')]
+      .find(row => row.querySelector('.typ-setting-name')!.textContent!.trim() === 'Acme: Run')!
+    row.querySelector<HTMLButtonElement>('button.typ-button')!.click()
+    return row.querySelector<HTMLButtonElement>('button.primary')!
+  }
+
+  function key(el: HTMLElement, type: 'keydown' | 'keyup', init: KeyboardEventInit) {
+    el.dispatchEvent(new KeyboardEvent(type, { bubbles: true, cancelable: true, ...init }))
+  }
+
+  it('ignores the release of the Enter key that pressed the add button', () => {
+    const tab = createTab()
+    const wait = startRecording(tab)
+
+    key(wait, 'keydown', { key: 'Enter', repeat: true })
+    key(wait, 'keyup', { key: 'Enter' })
+
+    expect((tab as any).commands.setCommandHotkey).not.toHaveBeenCalled()
+    expect(wait.isConnected).toBe(true)
+  })
+
+  it('records Enter when it is pressed and released on the wait button', () => {
+    const tab = createTab()
+    const wait = startRecording(tab)
+
+    key(wait, 'keydown', { key: 'Enter' })
+    key(wait, 'keyup', { key: 'Enter' })
+
+    expect((tab as any).commands.setCommandHotkey).toHaveBeenCalledWith('acme:run', 'Enter')
+  })
+
+  it('still records a combination whose keydown an IME consumed', () => {
+    const tab = createTab()
+    const wait = startRecording(tab)
+
+    key(wait, 'keyup', { key: '.', ctrlKey: true })
+
+    expect((tab as any).commands.setCommandHotkey).toHaveBeenCalledWith('acme:run', 'Ctrl+.')
+  })
+
+  const closeSelector = '.typ-tag.removable button.typ-close'
+
+  it('moves focus to the new tag\'s remove button after a fresh Enter is recorded', () => {
+    const tab = createTab()
+    const wait = startRecording(tab)
+    const row = wait.closest('.typ-hotkey-item')!
+
+    key(wait, 'keydown', { key: 'Enter' })
+    key(wait, 'keyup', { key: 'Enter' })
+
+    const close = row.querySelector<HTMLButtonElement>(closeSelector)!
+    expect(close.isConnected).toBe(true)
+    expect(close.getAttribute('aria-label')).toBe('Remove hotkey Enter')
+    expect(document.activeElement).toBe(close)
+  })
+
+  it('moves focus to the new tag\'s remove button after a keyup recording', () => {
+    const tab = createTab()
+    const wait = startRecording(tab)
+    const row = wait.closest('.typ-hotkey-item')!
+
+    key(wait, 'keyup', { key: '.', ctrlKey: true })
+
+    const close = row.querySelector<HTMLButtonElement>(closeSelector)!
+    expect(close.isConnected).toBe(true)
+    expect(document.activeElement).toBe(close)
+    expect(close.getAttribute('aria-label')).toBe('Remove hotkey Ctrl + .')
+  })
+
+  it('moves focus to the new tag\'s remove button after a meta keydown recording', () => {
+    const tab = createTab()
+    const wait = startRecording(tab)
+    const row = wait.closest('.typ-hotkey-item')!
+
+    key(wait, 'keydown', { key: 'k', metaKey: true })
+
+    expect((tab as any).commands.setCommandHotkey).toHaveBeenCalledTimes(1)
+    expect(document.activeElement).toBe(row.querySelector(closeSelector))
+  })
+
+  it('moves focus only after the hotkey is saved', () => {
+    const tab = createTab()
+    let focusedDuringSave: Element | null = null
+    ;(tab as any).commands.setCommandHotkey.mockImplementation(() => {
+      focusedDuringSave = document.activeElement
+    })
+    const wait = startRecording(tab)
+    const row = wait.closest('.typ-hotkey-item')!
+
+    key(wait, 'keyup', { key: '.', ctrlKey: true })
+
+    const close = row.querySelector<HTMLButtonElement>(closeSelector)!
+    expect((tab as any).commands.setCommandHotkey).toHaveBeenCalledTimes(1)
+    expect(focusedDuringSave).not.toBe(close)
+    expect(document.activeElement).toBe(close)
   })
 })

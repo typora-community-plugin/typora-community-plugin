@@ -55,6 +55,9 @@
     "idNotCorrect": "Die ID des heruntergeladenen Plugins \"{name}\" stimmt nicht mit der vom Benutzer installierten ID überein.",
     "installSuccessful": "Das Plugin \"{name}\" wurde erfolgreich installiert."
   },
+  "settingItem": {
+    "removeTag": "{0} entfernen"
+  },
   "settingModal": {
     "commandOpen": "Plugin-Einstellungen öffnen",
     "filterPlaceholder": "Einstellungen filtern...",
@@ -101,6 +104,7 @@
       "coreCommands": "Core-Befehle",
       "pluginCommands": "Plugin-Befehle",
       "addHotkey": "Tastenkürzel hinzufügen",
+      "removeHotkey": "Tastenkürzel {0} entfernen",
       "waitHotkey": "Tastenkürzel drücken..."
     },
     "internalPlugins": {

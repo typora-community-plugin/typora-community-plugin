@@ -11,4 +11,24 @@
     color: var(--primary-btn-text-color);
     background: var(--primary-color);
   }
+
+  // The close control is a real button for keyboard users. Strip the
+  // button look so it shows only the × glyph from `.typ-icon.typ-close`.
+  > button.typ-close {
+    -webkit-appearance: none;
+    appearance: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+
+    // Keyboard focus only: a mouse click does not draw the ring.
+    &:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: 1px;
+    }
+  }
 }

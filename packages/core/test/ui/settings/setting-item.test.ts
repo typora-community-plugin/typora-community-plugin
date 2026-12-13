@@ -1,4 +1,5 @@
 import 'src/setup-test-env'
+import { registerService, useService } from 'src/common/service'
 import { SettingContainer, SettingItem } from 'src/ui/settings/setting-item'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -185,6 +186,107 @@ describe('SettingItem builders', () => {
     setting.addRemovableTag('beta', onClose)
     ;(setting.controls.querySelector('.typ-tag.removable .typ-close') as HTMLElement).click()
     expect(onClose).toHaveBeenCalled()
+  })
+
+  it('addRemovableTag makes the close control a button that the keyboard can reach', () => {
+    const setting = create()
+
+    setting.addRemovableTag({ text: 'alpha', label: 'Drop alpha' })
+
+    const tag = setting.controls.querySelector('.typ-tag.removable')!
+    const close = tag.querySelector('.typ-close')!
+    expect(close.tagName).toBe('BUTTON')
+    expect(close.getAttribute('type')).toBe('button')
+    expect(close.getAttribute('aria-label')).toBe('Drop alpha')
+    expect((close as HTMLElement).title).toBe('Drop alpha')
+    expect(tag.textContent).toContain('alpha')
+    expect(tag.textContent).not.toContain('[object Object]')
+  })
+
+  it('addRemovableTag names the close button after its text when no label is given', () => {
+    const setting = create()
+
+    setting.addRemovableTag('alpha')
+
+    const close = setting.controls.querySelector('.typ-tag.removable .typ-close') as HTMLElement
+    expect(close.tagName).toBe('BUTTON')
+    expect(close.getAttribute('aria-label')).toBe('Remove alpha')
+    expect(close.title).toBe('Remove alpha')
+  })
+
+  it('addRemovableTag with options removes the tag and calls onClose', () => {
+    const setting = create()
+    const onClose = vi.fn()
+
+    setting.addRemovableTag({ text: 'alpha', onClose })
+    const removable = setting.controls.querySelector('.typ-tag.removable')!
+    ;(removable.querySelector('.typ-close') as HTMLElement).click()
+
+    expect(removable.isConnected).toBe(false)
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('addRemovableTag with options falls back to a name and tolerates a missing onClose', () => {
+    const setting = create()
+
+    setting.addRemovableTag({ text: 'alpha' })
+
+    const removable = setting.controls.querySelector('.typ-tag.removable')!
+    const close = removable.querySelector('.typ-close') as HTMLElement
+    expect(close.getAttribute('aria-label')).toBe('Remove alpha')
+    expect(() => close.click()).not.toThrow()
+    expect(removable.isConnected).toBe(false)
+  })
+
+  it('addRemovableTag falls back to a name when the label is empty', () => {
+    const setting = create()
+
+    setting.addRemovableTag({ text: 'alpha', label: '' })
+
+    const close = setting.controls.querySelector('.typ-tag.removable .typ-close')!
+    expect(close.getAttribute('aria-label')).toBe('Remove alpha')
+  })
+
+  it('addRemovableTag keeps the text and onClose form working and names the button', () => {
+    const setting = create()
+    const onClose = vi.fn()
+
+    setting.addRemovableTag('beta', onClose)
+
+    const close = setting.controls.querySelector('.typ-tag.removable .typ-close') as HTMLElement
+    expect(close.getAttribute('aria-label')).toBe('Remove beta')
+    close.click()
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('addRemovableTag gives each tag its own name', () => {
+    const setting = create()
+
+    setting.addRemovableTag('alpha')
+    setting.addRemovableTag('beta')
+
+    const names = [...setting.controls.querySelectorAll('.typ-tag.removable .typ-close')]
+      .map(el => el.getAttribute('aria-label'))
+    expect(names).toEqual(['Remove beta', 'Remove alpha'])
+  })
+
+  it('addRemovableTag takes the fallback name from the i18n service', () => {
+    const setting = create()
+    const original = useService('i18n')
+
+    registerService('i18n', () => ({
+      ...original,
+      t: { ...original.t, settingItem: { removeTag: '{0} entfernen' } },
+    }) as any)
+    try {
+      setting.addRemovableTag('alpha')
+
+      const close = setting.controls.querySelector('.typ-tag.removable .typ-close')!
+      expect(close.getAttribute('aria-label')).toBe('alpha entfernen')
+    }
+    finally {
+      registerService('i18n', () => original)
+    }
   })
 
   it('addTable builds an editable table into the container', () => {

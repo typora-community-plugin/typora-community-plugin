@@ -55,6 +55,9 @@
     "idNotCorrect": "Downloaded plugin \"{name}\" id is not equal to user install plugin id.",
     "installSuccessful": "The plugin \"{name}\" has been installed successfully."
   },
+  "settingItem": {
+    "removeTag": "Remove {0}"
+  },
   "settingModal": {
     "commandOpen": "Open Plugin Settings Modal",
     "filterPlaceholder": "Filter settings...",
@@ -101,6 +104,7 @@
       "coreCommands": "Core commands",
       "pluginCommands": "Plugin commands",
       "addHotkey": "Add hotkey",
+      "removeHotkey": "Remove hotkey {0}",
       "waitHotkey": "Press hotkey..."
     },
     "internalPlugins": {
