@@ -223,4 +223,60 @@ describe('HotkeySettingTab hotkey recording', () => {
 
     expect((tab as any).commands.setCommandHotkey).toHaveBeenCalledWith('acme:run', 'Ctrl+.')
   })
+
+  const closeSelector = '.typ-tag.removable button.typ-close'
+
+  it('moves focus to the new tag\'s remove button after a fresh Enter is recorded', () => {
+    const tab = createTab()
+    const wait = startRecording(tab)
+    const row = wait.closest('.typ-hotkey-item')!
+
+    key(wait, 'keydown', { key: 'Enter' })
+    key(wait, 'keyup', { key: 'Enter' })
+
+    const close = row.querySelector<HTMLButtonElement>(closeSelector)!
+    expect(close.isConnected).toBe(true)
+    expect(close.getAttribute('aria-label')).toBe('Remove hotkey Enter')
+    expect(document.activeElement).toBe(close)
+  })
+
+  it('moves focus to the new tag\'s remove button after a keyup recording', () => {
+    const tab = createTab()
+    const wait = startRecording(tab)
+    const row = wait.closest('.typ-hotkey-item')!
+
+    key(wait, 'keyup', { key: '.', ctrlKey: true })
+
+    const close = row.querySelector<HTMLButtonElement>(closeSelector)!
+    expect(close.isConnected).toBe(true)
+    expect(document.activeElement).toBe(close)
+    expect(close.getAttribute('aria-label')).toBe('Remove hotkey Ctrl + .')
+  })
+
+  it('moves focus to the new tag\'s remove button after a meta keydown recording', () => {
+    const tab = createTab()
+    const wait = startRecording(tab)
+    const row = wait.closest('.typ-hotkey-item')!
+
+    key(wait, 'keydown', { key: 'k', metaKey: true })
+
+    expect((tab as any).commands.setCommandHotkey).toHaveBeenCalledTimes(1)
+    expect(document.activeElement).toBe(row.querySelector(closeSelector))
+  })
+
+  it('moves focus only after the hotkey is saved', () => {
+    const tab = createTab()
+    let focusedDuringSave: Element | null = null
+    ;(tab as any).commands.setCommandHotkey.mockImplementation(() => {
+      focusedDuringSave = document.activeElement
+    })
+    const wait = startRecording(tab)
+    const row = wait.closest('.typ-hotkey-item')!
+
+    key(wait, 'keyup', { key: '.', ctrlKey: true })
+
+    const close = row.querySelector<HTMLButtonElement>(closeSelector)!
+    expect(focusedDuringSave).not.toBe(close)
+    expect(document.activeElement).toBe(close)
+  })
 })

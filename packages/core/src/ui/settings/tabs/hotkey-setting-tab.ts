@@ -156,6 +156,9 @@ export class HotkeySettingTab extends SettingTab {
             const hotkey = readableHotkey(eventToHotkey(event))
             this.addHotkey(setting, id, hotkey)
             this.commands.setCommandHotkey(id, hotkey)
+            // The wait button has just left the page. Give focus to the new
+            // tag's remove button, so a keyboard user keeps their place.
+            setting.controls.querySelector<HTMLButtonElement>('.typ-tag.removable button.typ-close')?.focus()
           }
           // Enter presses the add button on keydown, so its keyup lands
           // here. Ignore an Enter or Space keyup until this button has seen
