@@ -108,9 +108,12 @@ Each `addSetting()` callback receives a `SettingItem`:
 | `addTextArea(build)` | Add a multi-line textarea in the info area. |
 | `addSelect(options \| build)` | Add a select (`@beta`). |
 | `addTag(text, build?)` | Add a tag, placed first in the control area after the name. |
-| `addRemovableTag(text, onClose?, closeLabel?)` | Add a tag with a close button that the keyboard can reach; `closeLabel` names the button for screen readers, e.g. "Remove hotkey Ctrl + K". |
+| `addRemovableTag(text, onClose?)` | Add a tag with a close button that the keyboard can reach. The button is named "Remove <text>" in the user's language. |
+| `addRemovableTag({ text, onClose?, label? })` | Same, with `label` naming the close button for screen readers and as its tooltip, e.g. "Remove hotkey Ctrl + K". Without `label` it falls back to the localized "Remove <text>". |
 | `addTable(build)` | Add an editable table (`@beta`). |
 | `addSidebarLayout(options, onSelect)` | Add a "sidebar + panel" layout (`@beta`). |
+
+> **DOM change:** the close control of a removable tag is now a `<button class="typ-icon typ-close">` (it was a `<span>`). CSS or scripts that select `.typ-tag span.typ-close` no longer match; use `.typ-tag .typ-close` or `.typ-tag button.typ-close`. Core resets the default button look, and the button takes keyboard focus.
 
 
 

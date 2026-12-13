@@ -103,7 +103,7 @@ registerService('command-manager', memorize(() => ({
 
 registerService('i18n', memorize(() => ({
   locale: 'en',
-  t: { notice: { clearAll: '' } },
+  t: { notice: { clearAll: '' }, settingItem: { removeTag: 'Remove {0}' } },
 } as any)))
 
 registerService('vault', memorize(() => ({

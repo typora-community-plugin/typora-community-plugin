@@ -1,8 +1,9 @@
 import './setting-item.scss'
+import { useService } from 'src/common/service'
 import type { Settings } from 'src/settings/settings'
 import { View } from "src/ui/common/view"
 import { EditableTable } from 'src/ui/components/editable-table'
-import { html, noop } from 'src/utils'
+import { format, html, noop } from 'src/utils'
 
 
 export class SettingContainer {
@@ -54,6 +55,13 @@ function labelControls(setting: SettingItem) {
       control.setAttribute('aria-describedby', descriptionEl.id)
     }
   })
+}
+
+type RemovableTagOptions = {
+  text: string
+  onClose?: () => void
+  /** Accessible name and tooltip of the close button. Defaults to a localized "Remove {text}". */
+  label?: string
 }
 
 type SelectOptions = {
@@ -231,22 +239,30 @@ export class SettingItem extends View {
   /**
    * Add a tag with a close button that removes it. The close button is a real
    * `<button>`, so it takes keyboard focus like any button (on macOS, when
-   * keyboard navigation is turned on) and Enter or Space presses it. Pass
-   * `closeLabel` to name it for screen readers and give it a tooltip, for
-   * example "Remove hotkey Ctrl + K"; without one the button has no name.
+   * keyboard navigation is turned on) and Enter or Space presses it. `label`
+   * names it for screen readers and gives it a tooltip, for example
+   * "Remove hotkey Ctrl + K"; without one it is named "Remove <text>" in the
+   * user's language, so the button always has a name.
    */
-  addRemovableTag(text: string, onClose: () => void = noop, closeLabel?: string) {
+  addRemovableTag(text: string, onClose?: () => void): void
+  addRemovableTag(options: RemovableTagOptions): void
+  addRemovableTag(param0: string | RemovableTagOptions, onClose?: () => void) {
+    const options: RemovableTagOptions = typeof param0 === 'string'
+      ? { text: param0, onClose }
+      : param0
+    const { text, onClose: handleClose = noop } = options
+    const label = options.label
+      || format(useService('i18n').t.settingItem.removeTag, [text.trim()])
+
     this.addTag(text, el => {
       el.classList.add('removable')
 
       const close = html`<button type="button" class="typ-icon typ-close"></button>` as HTMLButtonElement
-      if (closeLabel) {
-        close.setAttribute('aria-label', closeLabel)
-        close.title = closeLabel
-      }
+      close.setAttribute('aria-label', label)
+      close.title = label
       close.onclick = () => {
         el.remove()
-        onClose()
+        handleClose()
       }
       el.append(close)
     })

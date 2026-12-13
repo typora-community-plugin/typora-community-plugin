@@ -116,14 +116,17 @@ export class HotkeySettingTab extends SettingTab {
   private addHotkey(setting: SettingItem, id: string, hotkey: string) {
     hotkey = hotkey.split('+').join(' + ')
 
-    const removeLabel = format(this.i18n.t.settingTabs.hotkey.removeHotkey, [hotkey])
-    setting.addRemovableTag(hotkey, () => {
-      this.commands.setCommandHotkey(id, null)
-      this.addCreateHotkeyButton(setting, id)
-      // The remove button has just left the page. Give focus to the add
-      // button that replaces it, so a keyboard user keeps their place.
-      setting.controls.querySelector<HTMLButtonElement>('button.typ-button')?.focus()
-    }, removeLabel)
+    setting.addRemovableTag({
+      text: hotkey,
+      label: format(this.i18n.t.settingTabs.hotkey.removeHotkey, [hotkey]),
+      onClose: () => {
+        this.commands.setCommandHotkey(id, null)
+        this.addCreateHotkeyButton(setting, id)
+        // The remove button has just left the page. Give focus to the add
+        // button that replaces it, so a keyboard user keeps their place.
+        setting.controls.querySelector<HTMLButtonElement>('button.typ-button')?.focus()
+      },
+    })
   }
 
   private addCreateHotkeyButton(setting: SettingItem, id: string) {
