@@ -241,7 +241,7 @@ export class SettingItem extends View {
    * `<button>`, so it takes keyboard focus like any button (on macOS, when
    * keyboard navigation is turned on) and Enter or Space presses it. `label`
    * names it for screen readers and gives it a tooltip, for example
-   * "Remove hotkey Ctrl + K"; without one it is named "Remove <text>" in the
+   * "Remove hotkey Ctrl + K"; without one it is named "Remove {text}" in the
    * user's language, so the button always has a name.
    */
   addRemovableTag(text: string, onClose?: () => void): void

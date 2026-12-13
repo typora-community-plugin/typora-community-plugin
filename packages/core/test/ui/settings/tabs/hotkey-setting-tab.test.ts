@@ -276,6 +276,7 @@ describe('HotkeySettingTab hotkey recording', () => {
     key(wait, 'keyup', { key: '.', ctrlKey: true })
 
     const close = row.querySelector<HTMLButtonElement>(closeSelector)!
+    expect((tab as any).commands.setCommandHotkey).toHaveBeenCalledTimes(1)
     expect(focusedDuringSave).not.toBe(close)
     expect(document.activeElement).toBe(close)
   })
