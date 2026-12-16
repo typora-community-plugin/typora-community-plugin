@@ -475,14 +475,46 @@ describe('PluginManager manifests and lifecycle', () => {
     expect((manager as any).config.writeConfigJson).toHaveBeenCalledWith('plugins', {})
   })
 
-  test('uninstallPlugin reports a failed removal and still rejects', async () => {
+  test('uninstallPlugin removes the folder before it unloads the plugin', async () => {
     const manager = createManager()
     manager.manifests[ID] = manifest({ dir: '/plugins/test' })
+    manager.enabledPlugins[ID] = true
+
+    const order: string[] = []
+    vi.mocked(fs.remove).mockImplementationOnce(async () => { order.push('remove') })
+    const unload = vi.spyOn(manager, 'unloadPlugin')
+      .mockImplementation(() => { order.push('unload') })
+
+    await manager.uninstallPlugin(ID)
+
+    expect(order).toEqual(['remove', 'unload'])
+    expect(unload).toHaveBeenCalledWith(ID)
+  })
+
+  test('uninstallPlugin reports a failed removal, keeps the plugin and still rejects', async () => {
+    const manager = createManager()
+    manager.manifests[ID] = manifest({ dir: '/plugins/test' })
+    manager.enabledPlugins[ID] = true
+    manager.instances[ID] = { unload: vi.fn() } as any
     vi.mocked(fs.remove).mockRejectedValueOnce(new Error('EBUSY: resource busy or locked'))
 
     await expect(manager.uninstallPlugin(ID)).rejects.toThrow('EBUSY')
 
     expect(Notice.error).toHaveBeenCalledWith('EBUSY: resource busy or locked')
+    // Nothing is forgotten, so the row stays and the removal can be retried.
+    expect(manager.manifests[ID]).toBeDefined()
+    expect(manager.enabledPlugins[ID]).toBe(true)
+    expect(manager.instances[ID]).toBeDefined()
+
+    vi.advanceTimersByTime(1_000)
+    expect((manager as any).config.writeConfigJson).not.toHaveBeenCalled()
+  })
+
+  test('uninstallPlugin reports a plugin that was never installed', () => {
+    const manager = createManager()
+
+    expect(() => manager.uninstallPlugin(ID)).toThrow(`Cannot uninstall a plugin without a folder: ${ID}`)
+    expect(fs.remove).not.toHaveBeenCalled()
   })
 
   describe('openPluginFolder', () => {

@@ -149,8 +149,8 @@ export class PluginManagerSettingTab extends SettingTab {
     running
       .catch(error => {
         this.logger.error(error)
-        // uninstallPlugin drops the manifest before it removes the folder, so a
-        // failure can leave a row with no plugin behind it. Redraw from `manifests`.
+        // An Update uninstalls before it installs, so a failure can leave the
+        // manifest gone while its row is still drawn. Redraw from `manifests`.
         this.renderPluginList()
       })
       .finally(() => {

@@ -281,19 +281,32 @@ export class PluginManager {
     }
   }
 
-  uninstallPlugin(id: string) {
-    this.unloadPlugin(id)
-    const manifest = this.manifests[id]
-    delete this.manifests[id]
-    delete this.enabledPlugins[id]
-    this._saveEnabledConfig()
-    return fs.remove(manifest.dir!)
+  /**
+   * Remove a plugin's folder, then forget it.
+   *
+   * The folder goes first on purpose: until the removal succeeds the manifest,
+   * the enabled config and the settings row all stay as they are, so a failed
+   * removal leaves a plugin the user can retry instead of a rowless folder
+   * left behind on disk.
+   */
+  uninstallPlugin(id: string): Promise<void> {
+    const dir = this.manifests[id]?.dir
+
+    if (!dir) {
+      throw new Error(`Cannot uninstall a plugin without a folder: ${id}`)
+    }
+
+    return fs.remove(dir)
       .catch(error => {
         // Report here, as installPlugin does, so a failed removal is shown
         // once whether Uninstall or Update started it.
         this.logger.error(error)
         Notice.error(error.message)
         throw error
+      })
+      .then(() => {
+        this.unloadPlugin(id)
+        delete this.manifests[id]
       })
   }
 

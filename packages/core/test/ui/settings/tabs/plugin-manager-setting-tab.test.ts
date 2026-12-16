@@ -156,9 +156,9 @@ describe('PluginManagerSettingTab repeated clicks', () => {
   })
 
   it('enables the buttons again when Uninstall throws before returning a promise', async () => {
-    // The real uninstallPlugin throws synchronously when the manifest is already gone.
+    // The real uninstallPlugin throws synchronously when the plugin has no folder.
     plugins.uninstallPlugin.mockImplementationOnce(() => {
-      throw new TypeError("Cannot read properties of undefined (reading 'dir')")
+      throw new Error('Cannot uninstall a plugin without a folder: acme')
     })
     const tab = createTab()
 
@@ -167,18 +167,31 @@ describe('PluginManagerSettingTab repeated clicks', () => {
 
     expect(button(tab, 'Uninstall').disabled).toBe(false)
     expect(button(tab, 'Update').disabled).toBe(false)
-    expect(Notice.error).toHaveBeenCalledWith("Cannot read properties of undefined (reading 'dir')")
+    expect(Notice.error).toHaveBeenCalledWith('Cannot uninstall a plugin without a folder: acme')
   })
 
-  it('redraws the list after a failed Uninstall, so no row outlives its manifest', async () => {
-    // The real uninstallPlugin drops the manifest before it removes the folder.
-    plugins.uninstallPlugin.mockImplementationOnce((id: string) => {
+  it('keeps the row after a failed Uninstall, so the plugin can be retried', async () => {
+    // The real uninstallPlugin removes the folder before it forgets the plugin.
+    plugins.uninstallPlugin.mockImplementationOnce(() => Promise.reject(new Error('EBUSY')))
+    const tab = createTab()
+
+    press(button(tab, 'Uninstall'))
+    await settle()
+
+    expect(row(tab)).not.toBeNull()
+    expect(button(tab, 'Uninstall').disabled).toBe(false)
+  })
+
+  it('redraws the list after a failed Update, so no row outlives its manifest', async () => {
+    // The real updatePlugin uninstalls before it installs, so a failed install
+    // leaves the manifest gone while the row is still drawn.
+    plugins.updatePlugin.mockImplementationOnce((id: string) => {
       delete plugins.manifests[id]
       return Promise.reject(new Error('EBUSY'))
     })
     const tab = createTab()
 
-    press(button(tab, 'Uninstall'))
+    press(button(tab, 'Update'))
     await settle()
 
     expect(row(tab)).toBeNull()
