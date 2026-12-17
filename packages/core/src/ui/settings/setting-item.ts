@@ -240,7 +240,8 @@ export class SettingItem extends View {
   }
 
   addTag(text: string, build?: (el: HTMLElement) => void) {
-    const el = html`<div class="typ-tag">${text} </div>`
+    const el = html`<div class="typ-tag"></div>`
+    el.textContent = `${text} `
     build?.(el)
     this.controls.prepend(el)
   }

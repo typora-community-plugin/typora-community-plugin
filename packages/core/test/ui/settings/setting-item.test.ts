@@ -175,6 +175,19 @@ describe('SettingItem builders', () => {
     expect(tags[1].classList.contains('first')).toBe(true)
   })
 
+  it('addTag renders HTML-looking text as plain text', () => {
+    const setting = create()
+    const payload = '<img src=x onerror="window.pwned = 1">'
+
+    setting.addTag(payload)
+
+    const tag = setting.controls.querySelector('.typ-tag')!
+    expect(tag.querySelector('img')).toBeNull()
+    expect(tag.children).toHaveLength(0)
+    expect(tag.firstChild!.nodeType).toBe(Node.TEXT_NODE)
+    expect(tag.textContent).toBe(`${payload} `)
+  })
+
   it('addRemovableTag removes the tag and calls onClose', () => {
     const setting = create()
 
