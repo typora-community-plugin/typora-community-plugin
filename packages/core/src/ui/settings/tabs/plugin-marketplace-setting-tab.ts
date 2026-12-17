@@ -1,5 +1,5 @@
 import { platform } from "src/common/constants"
-import { knownPlatforms, type Platform, platformName, platformNames } from "src/common/platform"
+import { knownPlatforms, type Platform, platformName } from "src/common/platform"
 import { useService } from "src/common/service"
 import { Downloader } from "src/net/net"
 import path from 'src/path'
@@ -19,7 +19,7 @@ const platformIcons: Record<Platform, string> = {
 
 /** Only rendered for known platforms, so every value is a constant here. */
 function platformIcon(p: Platform) {
-  const name = platformNames[p]
+  const name = platformName(p)
   return `<span class="fa fa-${platformIcons[p]}" role="img" aria-label="${name}" title="${name}"></span>`
 }
 
@@ -242,7 +242,7 @@ export class PluginMarketplaceSettingTab extends SettingTab {
           // No known platform to list means no tooltip, rather than "supports only .".
           if (supportedPlatforms.length > 0) {
             el.title = format(t.unsupportedPlatformDesc, [
-              supportedPlatforms.map(p => platformNames[p]).join(', '),
+              supportedPlatforms.map(platformName).join(', '),
             ])
           }
         })

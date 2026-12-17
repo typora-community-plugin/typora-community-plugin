@@ -1,5 +1,6 @@
 import { File, reqnode } from 'typora'
 import { platform } from './common/constants'
+import { type OsType, platformOsType } from './common/platform'
 
 
 interface INodeOs {
@@ -7,7 +8,7 @@ interface INodeOs {
   homedir(): string
   hostname(): string
   platform(): NodeJS.Platform
-  type(): 'Darwin' | 'Linux' | 'Windows'
+  type(): OsType
 }
 
 class BrowserOs implements INodeOs {
@@ -34,11 +35,8 @@ class BrowserOs implements INodeOs {
     return platform()
   }
 
-  type(): 'Darwin' | 'Linux' | 'Windows' {
-    const p = this.platform()
-    if (p === 'win32') return 'Windows'
-    if (p === 'darwin') return 'Darwin'
-    return 'Linux'
+  type(): OsType {
+    return platformOsType(this.platform())
   }
 }
 
