@@ -289,6 +289,29 @@ describe('SettingItem builders', () => {
     }
   })
 
+  it('addRemovableTag still names the close button when the i18n service is unavailable', () => {
+    const setting = create()
+    const original = useService('i18n')
+
+    registerService('i18n', () => {
+      throw new Error('i18n service is not available')
+    })
+    try {
+      expect(() => setting.addRemovableTag('alpha')).not.toThrow()
+
+      const close = setting.controls.querySelector('.typ-tag.removable .typ-close')!
+      expect(close.getAttribute('aria-label')).toBe('Remove alpha')
+      expect((close as HTMLElement).title).toBe('Remove alpha')
+
+      setting.addRemovableTag({ text: 'beta', label: 'Drop beta' })
+      const label = setting.controls.querySelectorAll('.typ-tag.removable .typ-close')[0]
+      expect(label.getAttribute('aria-label')).toBe('Drop beta')
+    }
+    finally {
+      registerService('i18n', () => original)
+    }
+  })
+
   it('addTable builds an editable table into the container', () => {
     const setting = create()
 

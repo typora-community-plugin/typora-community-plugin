@@ -64,6 +64,15 @@ type RemovableTagOptions = {
   label?: string
 }
 
+/** Name for a removable tag's close button, even when i18n is not set up. */
+function removableTagLabel(text: string): string {
+  try {
+    return format(useService('i18n').t.settingItem.removeTag, [text.trim()])
+  } catch {
+    return `Remove ${text.trim()}`
+  }
+}
+
 type SelectOptions = {
   options: string[]
   selected: string
@@ -251,8 +260,7 @@ export class SettingItem extends View {
       ? { text: param0, onClose }
       : param0
     const { text, onClose: handleClose = noop } = options
-    const label = options.label
-      || format(useService('i18n').t.settingItem.removeTag, [text.trim()])
+    const label = options.label || removableTagLabel(text)
 
     this.addTag(text, el => {
       el.classList.add('removable')
