@@ -11,6 +11,10 @@ const t = {
   update: 'Update',
   uninstall: 'Uninstall',
   openFolder: 'Open plugin folder',
+  statusUpdating: 'Updating {0}…',
+  statusUninstalling: 'Uninstalling {0}…',
+  statusUpdated: '{0} updated.',
+  statusUninstalled: '{0} uninstalled.',
 }
 
 /** A promise the test settles by hand, to hold an operation in flight. */
@@ -100,6 +104,11 @@ function typeSearch(tab: PluginManagerSettingTab, value: string) {
   input.value = value
   input.dispatchEvent(new Event('input'))
   vi.advanceTimersByTime(500)
+}
+
+/** The screen-reader status line. */
+function status(tab: PluginManagerSettingTab) {
+  return tab.containerEl.querySelector<HTMLElement>('.typ-plugin-status')!
 }
 
 async function settle() {
@@ -398,6 +407,60 @@ describe('PluginManagerSettingTab search filter across redraws', () => {
     typeSearch(tab, '')
     expect(row(tab)).not.toBeNull()
     expect(row(tab, 'beta')).not.toBeNull()
+  })
+})
+
+
+describe('PluginManagerSettingTab accessible status', () => {
+
+  it('announces an Update when it starts and when it finishes', async () => {
+    const op = deferred()
+    plugins.updatePlugin.mockReturnValue(op.promise)
+    const tab = createTab()
+
+    expect(status(tab).getAttribute('role')).toBe('status')
+    expect(status(tab).getAttribute('aria-live')).toBe('polite')
+
+    press(button(tab, 'Update'))
+    expect(status(tab).textContent).toBe('Updating Acme…')
+
+    op.resolve()
+    await settle()
+    expect(status(tab).textContent).toBe('Acme updated.')
+  })
+
+  it('announces an Uninstall when it starts and when it finishes', async () => {
+    const op = deferred()
+    plugins.uninstallPlugin.mockReturnValue(op.promise)
+    const tab = createTab()
+
+    press(button(tab, 'Uninstall'))
+    expect(status(tab).textContent).toBe('Uninstalling Acme…')
+
+    op.resolve()
+    await settle()
+    expect(status(tab).textContent).toBe('Acme uninstalled.')
+  })
+
+  it('does not announce success after a failed operation', async () => {
+    plugins.uninstallPlugin.mockImplementationOnce(() => Promise.reject(new Error('EBUSY')))
+    const tab = createTab()
+
+    press(button(tab, 'Uninstall'))
+    await settle()
+
+    // PluginManager reports the failure itself; only the start was announced.
+    expect(status(tab).textContent).toBe('Uninstalling Acme…')
+  })
+
+  it('keeps one live region across redraws', async () => {
+    plugins.updatePlugin.mockReturnValue(deferred().promise)
+    const tab = createTab()
+
+    press(button(tab, 'Update'))
+    tab.onshow()
+
+    expect(tab.containerEl.querySelectorAll('.typ-plugin-status')).toHaveLength(1)
   })
 })
 

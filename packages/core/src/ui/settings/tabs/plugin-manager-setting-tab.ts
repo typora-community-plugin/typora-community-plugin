@@ -2,7 +2,7 @@ import './plugin-manager-setting-tab.scss'
 import { useService } from 'src/common/service'
 import type { PluginManifest } from "src/plugin/plugin-manifest"
 import { Notice } from 'src/ui/components/notice'
-import { debounce, format } from "src/utils"
+import { debounce, format, html } from "src/utils"
 import * as versions from "src/utils/versions"
 import { SettingTab } from "../setting-tab"
 
@@ -26,6 +26,13 @@ export class PluginManagerSettingTab extends SettingTab {
 
   /** The search box, kept so a redraw can re-apply the current filter. */
   private searchInput?: HTMLInputElement
+
+  /**
+   * Announces operation progress to assistive technology. `aria-busy` on a row
+   * is silent, and a spinner only changes an icon, so neither tells a screen
+   * reader that something happened or finished.
+   */
+  private statusEl?: HTMLElement
 
   get name() {
     return this.i18n.t.settingTabs.plugins.name
@@ -59,6 +66,10 @@ export class PluginManagerSettingTab extends SettingTab {
   render() {
     const t = this.i18n.t.settingTabs.plugins
 
+    // The live region outlives the rows, so a redraw keeps announcing.
+    this.statusEl = html`<div class="typ-plugin-status" role="status" aria-live="polite"></div>` as HTMLElement
+    this.containerEl.append(this.statusEl)
+
     this.addSetting(setting => {
       setting.addName(t.searchPlugin)
       setting.addText(input => {
@@ -74,6 +85,11 @@ export class PluginManagerSettingTab extends SettingTab {
     })
 
     this.renderPluginList()
+  }
+
+  /** Speaks a status change to assistive technology. */
+  private announce(message: string) {
+    if (this.statusEl) this.statusEl.textContent = message
   }
 
   private _loadPromise: Promise<void> | undefined
@@ -140,8 +156,13 @@ export class PluginManagerSettingTab extends SettingTab {
    */
   private runExclusive(id: string, action: PluginAction, task: () => Promise<unknown>) {
     if (this.busyPlugins.has(id)) return
+
+    const t = this.i18n.t.settingTabs.plugins
+    const name = this.plugins.manifests[id]?.name || id
+
     this.busyPlugins.set(id, action)
     this.showBusy(id)
+    this.announce(action === 'update' ? format(t.statusUpdating, [name]) : format(t.statusUninstalling, [name]))
 
     // Start the task now, but turn a throw before it returns a promise into a
     // rejection, so the busy state is always released.
@@ -267,6 +288,7 @@ export class PluginManagerSettingTab extends SettingTab {
               const info = marketplace.getPlugin(manifest.id)!
               info.newestVersion = undefined
               this.renderPluginList()
+              this.announce(format(t.statusUpdated, [manifest.name || manifest.id]))
             })
         )
       })
@@ -282,6 +304,7 @@ export class PluginManagerSettingTab extends SettingTab {
               // The row may have been redrawn since the click; remove the current one.
               this.pluginRows(manifest.id).forEach(row => row.remove())
               this.refreshTabPill()
+              this.announce(format(t.statusUninstalled, [manifest.name || manifest.id]))
             })
         )
       })

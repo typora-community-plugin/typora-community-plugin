@@ -144,7 +144,11 @@
       "titleInstalled": "已安装插件 (共 {0} 个)",
       "update": "更新",
       "uninstall": "卸载",
-      "openFolder": "打开插件文件夹"
+      "openFolder": "打开插件文件夹",
+      "statusUpdating": "正在更新 {0}…",
+      "statusUninstalling": "正在卸载 {0}…",
+      "statusUpdated": "{0} 已更新。",
+      "statusUninstalled": "{0} 已卸载。"
     },
     "about": {
       "name": "关于",

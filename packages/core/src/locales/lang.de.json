@@ -144,7 +144,11 @@
       "titleInstalled": "Installiertes Plugin ({0} installiert)",
       "update": "Aktualisieren",
       "uninstall": "Deinstallieren",
-      "openFolder": "Plugin-Ordner öffnen"
+      "openFolder": "Plugin-Ordner öffnen",
+      "statusUpdating": "{0} wird aktualisiert…",
+      "statusUninstalling": "{0} wird deinstalliert…",
+      "statusUpdated": "{0} aktualisiert.",
+      "statusUninstalled": "{0} deinstalliert."
     },
     "about": {
       "name": "Über",
