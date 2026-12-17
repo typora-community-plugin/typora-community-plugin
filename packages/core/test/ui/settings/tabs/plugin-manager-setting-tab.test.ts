@@ -181,6 +181,19 @@ describe('PluginManagerSettingTab repeated clicks', () => {
     expect(Notice.error).not.toHaveBeenCalled()
   })
 
+  it('does not log a failed operation again, since PluginManager already did', async () => {
+    // The tab has no logger of its own: every rejection path is reported by
+    // PluginManager or the marketplace, so logging here would record it twice.
+    const logError = vi.spyOn(console, 'error').mockImplementation(() => { })
+    plugins.uninstallPlugin.mockImplementationOnce(() => Promise.reject(new Error('disk busy')))
+    const tab = createTab()
+
+    press(button(tab, 'Uninstall'))
+    await settle()
+
+    expect(logError).not.toHaveBeenCalled()
+  })
+
   it('enables the buttons again when Uninstall throws before returning a promise', async () => {
     // The real uninstallPlugin throws synchronously when the plugin has no folder.
     plugins.uninstallPlugin.mockImplementationOnce(() => {

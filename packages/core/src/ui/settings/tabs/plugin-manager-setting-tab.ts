@@ -43,7 +43,6 @@ export class PluginManagerSettingTab extends SettingTab {
     private i18n = useService('i18n'),
     private plugins = useService('plugin-manager'),
     private settingsModal = useService('settings-modal'),
-    private logger = useService('logger', ['PluginManagerSettingTab']),
   ) {
     super()
 
@@ -177,10 +176,12 @@ export class PluginManagerSettingTab extends SettingTab {
     }
 
     running
-      .catch(error => {
-        this.logger.error(error)
-        // An Update uninstalls before it installs, so a failure can leave the
-        // manifest gone while its row is still drawn. Redraw from `manifests`.
+      .catch(() => {
+        // No report here: PluginManager and the marketplace already log and show
+        // every failure of an Update or Uninstall, so logging again would record
+        // the same error twice. This only repairs the drawn list — an Update
+        // uninstalls before it installs, so a failure can leave the manifest gone
+        // while its row is still on screen.
         this.renderPluginList()
       })
       .finally(() => {
