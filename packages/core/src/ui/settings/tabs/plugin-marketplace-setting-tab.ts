@@ -1,4 +1,5 @@
 import { platform } from "src/common/constants"
+import { knownPlatforms, type Platform, platformName, platformNames } from "src/common/platform"
 import { useService } from "src/common/service"
 import { Downloader } from "src/net/net"
 import path from 'src/path'
@@ -10,21 +11,15 @@ import { File } from "typora"
 import { SettingTab } from "../setting-tab"
 
 
-const platformIcons: Record<string, string> = {
+const platformIcons: Record<Platform, string> = {
   darwin: 'apple',
   linux: 'linux',
   win32: 'windows',
 }
 
-/** Product names, the same in every language. */
-const platformNames: Record<string, string> = {
-  darwin: 'macOS',
-  linux: 'Linux',
-  win32: 'Windows',
-}
-
-function platformIcon(p: string) {
-  const name = platformNames[p] ?? p
+/** Only rendered for known platforms, so every value is a constant here. */
+function platformIcon(p: Platform) {
+  const name = platformNames[p]
   return `<span class="fa fa-${platformIcons[p]}" role="img" aria-label="${name}" title="${name}"></span>`
 }
 
@@ -198,6 +193,8 @@ export class PluginMarketplaceSettingTab extends SettingTab {
 
   private renderPlugin(info: PluginMarketInfo) {
     const t = this.i18n.t.settingTabs.pluginMarketplace
+    const supportedPlatforms = knownPlatforms(info.platforms)
+    const currentPlatform = platform()
 
     this.addSetting(setting => {
       setting.containerEl.classList.add('typ-plugin-item')
@@ -220,7 +217,9 @@ export class PluginMarketplaceSettingTab extends SettingTab {
 
           downloads ? `<span class="typ-plugin-meta" title="${t.downloads}"><span class="fa fa-download"></span> ${downloads}</span>` : '',
 
-          `<span class="typ-plugin-meta">OS: ${info.platforms.map(platformIcon).join(' ')}</span>`,
+          supportedPlatforms.length > 0
+            ? `<span class="typ-plugin-meta">OS: ${supportedPlatforms.map(platformIcon).join(' ')}</span>`
+            : '',
         )
       })
       setting.addDescription(info.description)
@@ -237,12 +236,15 @@ export class PluginMarketplaceSettingTab extends SettingTab {
       }).addButtonTo(setting)
 
       // Without a reason, a row with no install buttons looks like a display fault.
-      if (!info.platforms.includes(platform())) {
-        setting.addTag(format(t.unsupportedPlatform, [platformNames[platform()] ?? platform()]), el => {
+      if (!supportedPlatforms.includes(currentPlatform)) {
+        setting.addTag(format(t.unsupportedPlatform, [platformName(currentPlatform)]), el => {
           el.classList.add('typ-plugin-unsupported')
-          el.title = format(t.unsupportedPlatformDesc, [
-            info.platforms.map(p => platformNames[p] ?? p).join(', '),
-          ])
+          // No known platform to list means no tooltip, rather than "supports only .".
+          if (supportedPlatforms.length > 0) {
+            el.title = format(t.unsupportedPlatformDesc, [
+              supportedPlatforms.map(p => platformNames[p]).join(', '),
+            ])
+          }
         })
         return
       }

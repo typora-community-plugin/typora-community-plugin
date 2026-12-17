@@ -120,4 +120,68 @@ describe('PluginMarketplaceSettingTab platform support', () => {
 
     expect(row(tab, 'maconly').querySelector('.typ-plugin-unsupported')).not.toBeNull()
   })
+
+  it('shows neither install buttons nor a reason for an installed plugin it supports', async () => {
+    plugins.manifests.both = { id: 'both' }
+    const { tab } = await createTab()
+    const el = row(tab, 'both')
+
+    expect(installButtons(el)).toHaveLength(0)
+    expect(el.querySelector('.typ-plugin-unsupported')).toBeNull()
+  })
+
+  it('ignores unknown platform values instead of rendering fa-undefined', async () => {
+    marketplace.pluginList = [plugin('mixed', ['win32', 'freebsd', 'win32'])]
+    const { tab } = await createTab()
+    const el = row(tab, 'mixed')
+
+    expect(el.querySelector('.fa-undefined')).toBeNull()
+    expect(el.querySelectorAll('.fa-windows')).toHaveLength(1)
+    expect(el.querySelectorAll('[role="img"]')).toHaveLength(1)
+    expect(installButtons(el)).toHaveLength(2)
+  })
+
+  it('does not put an unknown platform value into markup or a tooltip', async () => {
+    marketplace.pluginList = [plugin('evil', ['"><img src=x onerror=alert(1)>'])]
+    const { tab } = await createTab()
+    const el = row(tab, 'evil')
+
+    expect(el.querySelector('img')).toBeNull()
+    expect(el.querySelector('[title*="onerror"]')).toBeNull()
+    expect(el.querySelector('[aria-label*="onerror"]')).toBeNull()
+    expect(el.querySelector('.fa-undefined')).toBeNull()
+    const reason = el.querySelector<HTMLElement>('.typ-plugin-unsupported')!
+    expect(reason.textContent!.trim()).toBe('Not available on Windows')
+    expect(reason.title).toBe('')
+  })
+
+  it('omits the OS line and the tooltip when platforms is empty', async () => {
+    marketplace.pluginList = [plugin('none', [])]
+    const { tab } = await createTab()
+    const el = row(tab, 'none')
+
+    expect(el.textContent).not.toContain('OS:')
+    expect(el.querySelector('.fa-undefined')).toBeNull()
+    const reason = el.querySelector<HTMLElement>('.typ-plugin-unsupported')!
+    expect(reason.textContent!.trim()).toBe('Not available on Windows')
+    expect(reason.title).toBe('')
+  })
+
+  it('treats missing platforms as empty instead of crashing', async () => {
+    marketplace.pluginList = [{ ...plugin('missing', []), platforms: undefined }]
+    const { tab } = await createTab()
+    const el = row(tab, 'missing')
+
+    expect(el.textContent).not.toContain('OS:')
+    expect(el.querySelector('.typ-plugin-unsupported')!.textContent!.trim()).toBe('Not available on Windows')
+  })
+
+  it('lists only known platforms in the unsupported tooltip', async () => {
+    marketplace.pluginList = [plugin('other', ['darwin', 'freebsd', 'linux'])]
+    const { tab } = await createTab()
+    const el = row(tab, 'other')
+
+    const reason = el.querySelector<HTMLElement>('.typ-plugin-unsupported')!
+    expect(reason.title).toBe('This plugin supports only macOS, Linux.')
+  })
 })

@@ -217,6 +217,25 @@ describe('PluginMarketplace.loadCommunityPlugins()', () => {
 
     expect(newestVersionOnEvent).toBe('1.2.3')
   })
+
+  test('should keep only known, deduplicated platform values from the remote list', async () => {
+    const zhList = [
+      makePlugin({ platforms: ['win32', 'freebsd', 'win32', 42 as any, 'darwin'] }),
+      makePlugin({ id: 'no.platforms', platforms: 'win32' as any }),
+    ]
+
+    const getJSON = vi.fn(async (_repo: string, _branch: string, filepath: string) => {
+      if (filepath === `community-plugins.zh-cn.json`) return zhList
+      if (filepath === 'community-plugin-stats.json') return {}
+      throw new Error('unexpected file: ' + filepath)
+    })
+
+    const marketplace = makeMarketplace(getJSON, 'zh-cn')
+    await marketplace.loadCommunityPlugins()
+
+    expect(marketplace.pluginList[0].platforms).toEqual(['win32', 'darwin'])
+    expect(marketplace.pluginList[1].platforms).toEqual([])
+  })
 })
 
 

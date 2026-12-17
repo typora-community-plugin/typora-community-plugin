@@ -1,4 +1,5 @@
 import { Events } from 'src/common/events'
+import { knownPlatforms } from 'src/common/platform'
 import { useService } from 'src/common/service'
 import fs from 'src/io/fs/filesystem'
 import path from 'src/path'
@@ -80,7 +81,12 @@ export class PluginMarketplace extends Events<{ 'stats:loaded'(): void }> {
       try {
         const list = await this.github.getJSON<PluginMarketInfo[]>(repo, branch, fileName);
         if (Array.isArray(list) && list.length > 0) {
-          this.pluginList = list;
+          // The JSON is remote and untyped at runtime, so keep only values the
+          // UI can map to a known platform.
+          this.pluginList = list.map(info => ({
+            ...info,
+            platforms: knownPlatforms(info.platforms),
+          }));
           return;
         }
         this.logger.warn(`Failed to load ${fileName}.`);
