@@ -482,6 +482,7 @@ describe('PluginMarketplace.installPlugin()', () => {
     expect(backup).toMatch(/^\/global-plugins\/test\.plugin\.backup-\d+$/)
     expect(fs.trash).not.toHaveBeenCalled()
     expect(plugins.manifests['test.plugin']).toBe(original)
+    expect(fs.remove).toHaveBeenCalledWith('/tmp/unzipped')
     expect(Notice.error).toHaveBeenCalledWith('EBUSY')
   })
 
@@ -557,6 +558,116 @@ describe('PluginMarketplace.installPlugin()', () => {
     // A fresh install has no old folder to restore, so the staging folder is
     // not moved back over anything.
     expect(fs.move).toHaveBeenCalledTimes(1)
+    expect(fs.remove).toHaveBeenCalledWith('/tmp/unzipped')
+  })
+
+  test('discards the staged folder when the manifest cannot be read', async () => {
+    vi.mocked(fs.readTextSync).mockImplementationOnce(() => {
+      throw new Error('ENOENT: manifest.json')
+    })
+    const { market } = makeInstaller()
+
+    await expect(market.installPlugin(makePlugin(), 'global')).rejects.toThrow('ENOENT')
+
+    expect(fs.remove).toHaveBeenCalledWith('/tmp/unzipped')
+    expect(fs.mkdir).not.toHaveBeenCalled()
+    expect(fs.move).not.toHaveBeenCalled()
+  })
+
+  test('discards the staged folder when the manifest is not valid JSON', async () => {
+    vi.mocked(fs.readTextSync).mockReturnValueOnce('{not json')
+    const { market } = makeInstaller()
+
+    await expect(market.installPlugin(makePlugin(), 'global')).rejects.toThrow()
+
+    expect(fs.remove).toHaveBeenCalledWith('/tmp/unzipped')
+    expect(fs.mkdir).not.toHaveBeenCalled()
+    expect(fs.move).not.toHaveBeenCalled()
+  })
+
+  test('discards the staged folder when creating the plugin directory fails', async () => {
+    vi.mocked(fs.mkdir).mockRejectedValueOnce(new Error('EACCES'))
+    const { market } = makeInstaller()
+
+    await expect(market.installPlugin(makePlugin(), 'global')).rejects.toThrow('EACCES')
+
+    expect(fs.remove).toHaveBeenCalledWith('/tmp/unzipped')
+    expect(fs.move).not.toHaveBeenCalled()
+    expect((market as any).plugins.manifests['test.plugin']).toBeUndefined()
+  })
+
+  test('drops a late download after its signal is aborted and lets a retry install', async () => {
+    let resolveLate!: (value: string) => void
+    const github = makeGithub({
+      downloadThenUnzipToTemp: vi.fn()
+        .mockImplementationOnce(() => new Promise<string>(resolve => { resolveLate = resolve }))
+        .mockResolvedValueOnce('/tmp/retry'),
+    })
+    const market = makeMarketplace(github, 'en', {}, {
+      globalPluginsDir: '/global-plugins',
+      vaultPluginsDir: '/vault-plugins',
+    })
+    const plugins = (market as any).plugins
+    const original = { id: 'test.plugin', version: '1.0.0' }
+    plugins.manifests['test.plugin'] = original
+    const controller = new AbortController()
+
+    const lateInstall = market.installPlugin(makePlugin(), 'global', controller.signal)
+    for (let i = 0; i < 5 && !github.downloadThenUnzipToTemp.mock.calls.length; i++) {
+      await Promise.resolve()
+    }
+    controller.abort()
+    resolveLate('/tmp/late')
+
+    await expect(lateInstall).rejects.toMatchObject({ name: 'AbortError' })
+
+    // The aborted download is discarded without touching the installed plugin
+    // or reporting a second error for the already-reported timeout.
+    expect(fs.remove).toHaveBeenCalledWith('/tmp/late')
+    expect(fs.remove).not.toHaveBeenCalledWith('/global-plugins/test.plugin')
+    expect(fs.mkdir).not.toHaveBeenCalled()
+    expect(fs.move).not.toHaveBeenCalled()
+    expect(plugins.manifests['test.plugin']).toBe(original)
+    expect((market as any).logger.error).not.toHaveBeenCalled()
+    expect(Notice.error).not.toHaveBeenCalled()
+
+    // A retry with a fresh signal installs normally afterwards.
+    const retryController = new AbortController()
+    await market.installPlugin(makePlugin(), 'global', retryController.signal)
+    expect(fs.move).toHaveBeenCalledWith('/tmp/retry', '/global-plugins/test.plugin')
+    expect(plugins.manifests['test.plugin']).toMatchObject({
+      id: 'test.plugin',
+      position: 'global',
+      dir: '/global-plugins/test.plugin',
+    })
+  })
+
+  test('rolls back a replacement when aborted after moving the new folder', async () => {
+    vi.mocked(fs.isDirectory).mockResolvedValue(true)
+    const controller = new AbortController()
+    const calls: [string, string][] = []
+    vi.mocked(fs.move).mockImplementation(async (src: string, dest: string) => {
+      calls.push([src, dest])
+      if (src === '/tmp/unzipped') controller.abort()
+    })
+    const { market } = makeInstaller()
+    const plugins = (market as any).plugins
+    const original = { id: 'test.plugin', version: '1.0.0' }
+    plugins.manifests['test.plugin'] = original
+
+    await expect(market.installPlugin(makePlugin(), 'global', controller.signal))
+      .rejects.toMatchObject({ name: 'AbortError' })
+
+    const backup = calls[0][1]
+    expect(calls).toEqual([
+      ['/global-plugins/test.plugin', backup],
+      ['/tmp/unzipped', '/global-plugins/test.plugin'],
+      [backup, '/global-plugins/test.plugin'],
+    ])
+    expect(fs.remove).toHaveBeenCalledWith('/global-plugins/test.plugin')
+    expect(fs.trash).not.toHaveBeenCalled()
+    expect(plugins.manifests['test.plugin']).toBe(original)
+    expect(Notice.error).not.toHaveBeenCalled()
   })
 
   test('logs and rethrows download failures', async () => {

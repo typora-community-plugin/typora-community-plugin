@@ -177,33 +177,53 @@ export class PluginMarketplace extends Events<{ 'stats:loaded'(): void }> {
    * failure therefore leaves an existing plugin exactly as it was, which is what
    * lets `PluginManager.updatePlugin()` retry after a bad download.
    */
-  installPlugin(info: PluginMarketInfo, position: PluginPosition) {
+  installPlugin(info: PluginMarketInfo, position: PluginPosition, signal?: AbortSignal) {
+    let stagedDir: string | undefined
+
     return this.getPluginNewestVersion(info)
       .then(version => this.github.downloadThenUnzipToTemp(info.repo, version, 'plugin.zip'))
-      .then(tmp => this.readStagedManifest(tmp, info.id, position))
+      .then(tmp => {
+        stagedDir = tmp
+        throwIfAborted(signal)
+        return this.readStagedManifest(tmp, info.id, position)
+      })
       // Only past validation does the install touch the destination.
-      .then(async ({ tmp, manifest }) => {
+      .then(async manifest => {
+        throwIfAborted(signal)
+
         const dir = position === 'global'
           ? this.plugins.globalPluginsDir
           : this.plugins.vaultPluginsDir
         const dest = path.join(dir, info.id)
         const backup = path.join(dir, `${info.id}.backup-${Date.now()}`)
         let backedUp = false
+        let movedNew = false
 
         await fs.mkdir(dir)
 
         try {
+          throwIfAborted(signal)
           if (await fs.isDirectory(dest).catch(() => false)) {
+            throwIfAborted(signal)
             await fs.move(dest, backup)
             backedUp = true
           }
-          await fs.move(tmp, dest)
+          throwIfAborted(signal)
+          await fs.move(stagedDir!, dest)
+          movedNew = true
+          // The staging folder is gone once moved; only its new location is
+          // left to roll back if a timeout lands before the manifest is kept.
+          stagedDir = undefined
+          throwIfAborted(signal)
+          this.plugins.manifests[manifest.id] = manifest
         }
         catch (error) {
-          if (backedUp) {
+          if (movedNew || backedUp) {
             // A failed move may have left a partial destination; clear it so
             // the old folder can be restored in its place.
             await fs.remove(dest).catch(() => { })
+          }
+          if (backedUp) {
             await fs.move(backup, dest).catch(restoreError => {
               this.logger.error(restoreError)
             })
@@ -211,22 +231,15 @@ export class PluginMarketplace extends Events<{ 'stats:loaded'(): void }> {
           throw error
         }
 
-        this.plugins.manifests[manifest.id] = manifest
-
-        if (backedUp) {
-          await fs.trash(backup)
-            .catch(error => {
-              this.logger.error(error)
-              return fs.remove(backup)
-            })
-            .catch(() => { })
-        }
+        if (backedUp) this.cleanupBackup(backup)
 
         return manifest
       })
-      .catch(error => {
+      .catch(async error => {
         // A staged download that never reached the move is ours to discard.
-        this.discardTemp(error)
+        if (stagedDir) await this.discardTemp(stagedDir)
+        // The caller already reported the timeout that aborted this install.
+        if (signal?.aborted) throw error
         this.logger.error(error)
         Notice.error(error.message)
         throw error
@@ -245,8 +258,7 @@ export class PluginMarketplace extends Events<{ 'stats:loaded'(): void }> {
       .then(text => JSON.parse(text) as PluginManifest)
       .then(manifest => {
         if (!manifest?.id || manifest.id !== id) {
-          // Carry the staged folder so the caller can discard it.
-          throw Object.assign(new Error(t.idNotCorrect), { tempDir: tmp })
+          throw new Error(t.idNotCorrect)
         }
 
         manifest.position = position
@@ -254,13 +266,30 @@ export class PluginMarketplace extends Events<{ 'stats:loaded'(): void }> {
           position === 'global' ? this.plugins.globalPluginsDir : this.plugins.vaultPluginsDir,
           id,
         )
-        return { tmp, manifest }
+        return manifest
       })
   }
 
   /** Drop a staged download once it can no longer be installed. */
-  private discardTemp(error: unknown) {
-    const tmp = (error as { tempDir?: string })?.tempDir
-    if (tmp) fs.remove(tmp).catch(() => { })
+  private async discardTemp(tmp: string) {
+    await fs.remove(tmp).catch(() => { })
   }
+
+  /** Remove the backup of the previous version after a successful replace. */
+  private cleanupBackup(backup: string) {
+    fs.trash(backup)
+      .catch(error => {
+        this.logger.error(error)
+        return fs.remove(backup)
+      })
+      .catch(() => { })
+  }
+}
+
+function throwIfAborted(signal?: AbortSignal) {
+  if (!signal?.aborted) return
+
+  const error = new Error('Plugin installation aborted')
+  error.name = 'AbortError'
+  throw error
 }

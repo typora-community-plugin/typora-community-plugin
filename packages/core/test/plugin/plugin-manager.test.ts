@@ -456,7 +456,11 @@ describe('PluginManager manifests and lifecycle', () => {
 
     await manager.updatePlugin(ID)
 
-    expect(installPlugin).toHaveBeenCalledWith(expect.objectContaining({ id: ID }), 'vault')
+    expect(installPlugin).toHaveBeenCalledWith(
+      expect.objectContaining({ id: ID }),
+      'vault',
+      expect.any(AbortSignal),
+    )
     // The install replaces the folder itself, so uninstalling first would only
     // delete the plugin before the download is known to be good.
     expect(uninstall).not.toHaveBeenCalled()
@@ -581,21 +585,70 @@ describe('PluginManager manifests and lifecycle', () => {
     const manager = createManager()
     manager.manifests[ID] = manifest({ version: '1.0.0' })
     manager.enabledPlugins[ID] = true
+    let signal: AbortSignal | undefined
     manager.marketplace = {
       getPlugin: vi.fn(() => ({ id: ID, repo: 'a/b' })),
       getPluginNewestVersion: vi.fn(async () => '2.0.0'),
-      installPlugin: vi.fn(() => new Promise(() => { })),
+      installPlugin: vi.fn((_info: any, _position: any, nextSignal?: AbortSignal) => {
+        signal = nextSignal
+        return new Promise(() => { })
+      }),
     } as any
 
     const update = manager.updatePlugin(ID)
+    for (let i = 0; i < 5; i++) await Promise.resolve()
     vi.advanceTimersByTime(60_000)
 
     await expect(update).rejects.toThrow('update timed out')
+    // The underlying install is told to stop so a late download cannot
+    // overwrite the result of a retry.
+    expect(signal).toBeDefined()
+    expect(signal?.aborted).toBe(true)
     // The success Notice must not fire for an install that never finished.
     expect(Notice.success).not.toHaveBeenCalled()
+    expect(Notice.error).toHaveBeenCalledTimes(1)
     // A hung download never replaced the folder, so the plugin is untouched.
     expect(fs.remove).not.toHaveBeenCalled()
     expect(manager.manifests[ID]).toBeDefined()
+  })
+
+  test('updatePlugin gives a retry a fresh signal after aborting the timed-out install', async () => {
+    const manager = createManager()
+    manager.manifests[ID] = manifest({ version: '1.0.0' })
+    manager.enabledPlugins[ID] = true
+    const signals: AbortSignal[] = []
+    let resolveRetry!: () => void
+    let calls = 0
+    manager.marketplace = {
+      getPlugin: vi.fn(() => ({ id: ID, repo: 'a/b' })),
+      getPluginNewestVersion: vi.fn(async () => '2.0.0'),
+      installPlugin: vi.fn((_info: any, _position: any, signal: AbortSignal) => {
+        signals.push(signal)
+        if (++calls === 1) return new Promise(() => { })
+        return new Promise<void>(resolve => { resolveRetry = resolve })
+      }),
+    } as any
+    const enable = vi.spyOn(manager, 'enablePlugin').mockResolvedValue(undefined)
+
+    const first = manager.updatePlugin(ID)
+    for (let i = 0; i < 5; i++) await Promise.resolve()
+    vi.advanceTimersByTime(60_000)
+    await expect(first).rejects.toThrow('update timed out')
+    expect(signals).toHaveLength(1)
+    expect(signals[0].aborted).toBe(true)
+
+    const retry = manager.updatePlugin(ID)
+    for (let i = 0; i < 5 && signals.length < 2; i++) await Promise.resolve()
+    expect(signals).toHaveLength(2)
+    expect(signals[1]).not.toBe(signals[0])
+    expect(signals[1].aborted).toBe(false)
+
+    resolveRetry()
+    await retry
+
+    expect(enable).toHaveBeenCalledWith(ID)
+    expect(Notice.success).toHaveBeenCalledWith('Test Plugin updated')
+    expect(Notice.error).toHaveBeenCalledTimes(1)
   })
 
   test('uninstallPlugin removes files and forgets the plugin', async () => {

@@ -16,7 +16,7 @@ import type { PluginMarketplace } from './plugin-marketplace'
 const VERSION_CHECK_TIMEOUT_MS = 30_000
 
 /** Budget for downloading and unzipping the update package. */
-const INSTALL_TIMEOUT_MS = 60_000
+const INSTALL_TIMEOUT_MS = 180_000
 
 
 export class PluginManager {
@@ -272,14 +272,17 @@ export class PluginManager {
 
     // The download is usually slower than the version check, so it gets a
     // longer budget. `installPlugin` reports its own failures, but not one
-    // raised by the race around it.
+    // raised by the race around it. Aborting the signal on timeout stops a
+    // late download from committing after a retry has already started.
+    const installController = new AbortController()
     return withTimeout(
-      marketplace.installPlugin(info, manifest.position!),
+      marketplace.installPlugin(info, manifest.position!, installController.signal),
       INSTALL_TIMEOUT_MS,
       t.updateTimeout
     )
       .catch(error => {
         if (error instanceof TimeoutError) {
+          installController.abort()
           this.logger.error(error)
           Notice.error(error.message)
         }
