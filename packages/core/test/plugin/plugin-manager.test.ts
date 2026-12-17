@@ -104,8 +104,6 @@ describe('PluginManager.updatePlugin()', () => {
   test('should resolve only after the updated plugin is re-enabled', async () => {
     const manager = makeManager()
 
-    vi.spyOn(manager, 'uninstallPlugin').mockResolvedValue(undefined as any)
-
     let resolveEnable!: () => void
     const enableGate = new Promise<void>((resolve) => { resolveEnable = resolve })
     let enableFinished = false
@@ -453,6 +451,7 @@ describe('PluginManager manifests and lifecycle', () => {
       installPlugin,
     } as any
     const uninstall = vi.spyOn(manager, 'uninstallPlugin')
+    const unload = vi.spyOn(manager, 'unloadPlugin')
     const enable = vi.spyOn(manager, 'enablePlugin').mockResolvedValue(undefined)
 
     await manager.updatePlugin(ID)
@@ -461,8 +460,72 @@ describe('PluginManager manifests and lifecycle', () => {
     // The install replaces the folder itself, so uninstalling first would only
     // delete the plugin before the download is known to be good.
     expect(uninstall).not.toHaveBeenCalled()
+    expect(unload).toHaveBeenCalledWith(ID)
     expect(enable).toHaveBeenCalledWith(ID)
     expect(Notice.success).toHaveBeenCalledWith('Test Plugin updated')
+  })
+
+  test('updatePlugin unloads the old instance and loads the new version', async () => {
+    const manager = createManager()
+    const oldManifest = manifest({ version: '1.0.0', position: 'vault' })
+    manager.manifests[ID] = oldManifest
+    manager.enabledPlugins[ID] = true
+    const oldUnload = vi.fn()
+    manager.instances[ID] = { manifest: oldManifest, load: vi.fn(), unload: oldUnload } as any
+    manager.styles[ID] = 'old{}'
+    document.head.insertAdjacentHTML('beforeend', `<style id="typora-plugin:${ID}">old{}</style>`)
+    const newManifest = manifest({ version: '2.0.0', position: 'vault' })
+    manager.marketplace = {
+      getPlugin: vi.fn(() => ({ id: ID, repo: 'a/b' })),
+      getPluginNewestVersion: vi.fn(async () => '2.0.0'),
+      installPlugin: vi.fn(async () => {
+        manager.manifests[ID] = newManifest
+      }),
+    } as any
+    const newLoad = vi.fn()
+    manager.loadPlugin = vi.fn(async (id: string) => {
+      manager.instances[id] = {
+        manifest: manager.manifests[id],
+        load: newLoad,
+        unload: vi.fn(),
+      } as any
+      manager.styles[id] = 'new{}'
+    })
+
+    await manager.updatePlugin(ID)
+
+    expect(oldUnload).toHaveBeenCalledTimes(1)
+    expect(manager.loadPlugin).toHaveBeenCalledWith(ID)
+    expect(newLoad).toHaveBeenCalledTimes(1)
+    expect(manager.instances[ID].manifest).toBe(newManifest)
+    expect(manager.styles[ID]).toBe('new{}')
+    expect(document.getElementById(`typora-plugin:${ID}`)?.textContent).toBe('new{}')
+    expect(manager.enabledPlugins[ID]).toBe(true)
+  })
+
+  test('updatePlugin drops the old instance of a disabled plugin without enabling it', async () => {
+    const manager = createManager()
+    const oldManifest = manifest({ version: '1.0.0' })
+    manager.manifests[ID] = oldManifest
+    const oldUnload = vi.fn()
+    manager.instances[ID] = { manifest: oldManifest, load: vi.fn(), unload: oldUnload } as any
+    manager.styles[ID] = 'old{}'
+    manager.marketplace = {
+      getPlugin: vi.fn(() => ({ id: ID, repo: 'a/b' })),
+      getPluginNewestVersion: vi.fn(async () => '2.0.0'),
+      installPlugin: vi.fn(async () => {
+        manager.manifests[ID] = manifest({ version: '2.0.0' })
+      }),
+    } as any
+    manager.loadPlugin = vi.fn(async () => { })
+
+    await manager.updatePlugin(ID)
+
+    expect(oldUnload).toHaveBeenCalledTimes(1)
+    expect(manager.instances[ID]).toBeUndefined()
+    expect(manager.styles[ID]).toBeUndefined()
+    expect(manager.enabledPlugins[ID]).toBeUndefined()
+    expect(manager.loadPlugin).not.toHaveBeenCalled()
   })
 
   test('updatePlugin leaves the installed plugin intact when the install fails', async () => {
@@ -472,6 +535,9 @@ describe('PluginManager manifests and lifecycle', () => {
     const original = manifest({ version: '1.0.0', position: 'vault' })
     manager.manifests[ID] = original
     manager.enabledPlugins[ID] = true
+    const instance = { unload: vi.fn() } as any
+    manager.instances[ID] = instance
+    manager.styles[ID] = 'old{}'
     manager.marketplace = {
       getPlugin: vi.fn(() => ({ id: ID, repo: 'a/b' })),
       getPluginNewestVersion: vi.fn(async () => '2.0.0'),
@@ -483,6 +549,9 @@ describe('PluginManager manifests and lifecycle', () => {
     expect(fs.remove).not.toHaveBeenCalled()
     expect(manager.manifests[ID]).toBe(original)
     expect(manager.enabledPlugins[ID]).toBe(true)
+    expect(instance.unload).not.toHaveBeenCalled()
+    expect(manager.instances[ID]).toBe(instance)
+    expect(manager.styles[ID]).toBe('old{}')
     expect(Notice.success).not.toHaveBeenCalled()
   })
 

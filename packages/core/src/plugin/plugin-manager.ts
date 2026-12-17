@@ -285,7 +285,10 @@ export class PluginManager {
         }
         throw error
       })
-      .then(() => isEnabled ? this.enablePlugin(id) : undefined)
+      .then(() => {
+        this.unloadPlugin(id)
+        return isEnabled ? this.enablePlugin(id) : undefined
+      })
       .then(() => { Notice.success(format(t.updateSuccessful, manifest)) })
   }
 
