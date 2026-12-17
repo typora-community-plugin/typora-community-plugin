@@ -733,13 +733,14 @@ describe('PluginManager manifests and lifecycle', () => {
   })
 
   describe('openPluginFolder', () => {
-    test('opens the folder through the filesystem adapter', async () => {
+    test('checks and opens the manifest folder through the filesystem adapter', async () => {
       const manager = createManager()
-      manager.manifests[ID] = manifest({ dir: '/plugins/test' })
+      manager.manifests[ID] = manifest({ dir: '/custom/plugins/elsewhere' })
 
       await manager.openPluginFolder(ID)
 
-      expect(fs.openFolder).toHaveBeenCalledWith('/plugins/test')
+      expect(fs.isDirectory).toHaveBeenCalledWith('/custom/plugins/elsewhere')
+      expect(fs.openFolder).toHaveBeenCalledWith('/custom/plugins/elsewhere')
     })
 
     test('reports a folder that is gone instead of opening it', async () => {
@@ -750,6 +751,27 @@ describe('PluginManager manifests and lifecycle', () => {
       await manager.openPluginFolder(ID)
 
       expect(Notice.error).toHaveBeenCalledWith('no folder for Test Plugin')
+      expect(fs.openFolder).not.toHaveBeenCalled()
+    })
+
+    test('reports a folder whose existence check fails instead of rejecting', async () => {
+      vi.mocked(fs.isDirectory).mockRejectedValue(new Error('EACCES'))
+      const manager = createManager()
+      manager.manifests[ID] = manifest({ dir: '/plugins/test' })
+
+      await expect(manager.openPluginFolder(ID)).resolves.toBeUndefined()
+
+      expect(Notice.error).toHaveBeenCalledWith('no folder for Test Plugin')
+      expect(fs.openFolder).not.toHaveBeenCalled()
+    })
+
+    test('reports an unknown plugin id as a missing folder', async () => {
+      const manager = createManager()
+
+      await manager.openPluginFolder('missing.plugin')
+
+      expect(Notice.error).toHaveBeenCalledWith('no folder for missing.plugin')
+      expect(fs.isDirectory).not.toHaveBeenCalled()
       expect(fs.openFolder).not.toHaveBeenCalled()
     })
 
