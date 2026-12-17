@@ -182,18 +182,47 @@ export class PluginMarketplace extends Events<{ 'stats:loaded'(): void }> {
       .then(version => this.github.downloadThenUnzipToTemp(info.repo, version, 'plugin.zip'))
       .then(tmp => this.readStagedManifest(tmp, info.id, position))
       // Only past validation does the install touch the destination.
-      .then(({ tmp, manifest }) => {
+      .then(async ({ tmp, manifest }) => {
         const dir = position === 'global'
           ? this.plugins.globalPluginsDir
           : this.plugins.vaultPluginsDir
+        const dest = path.join(dir, info.id)
+        const backup = path.join(dir, `${info.id}.backup-${Date.now()}`)
+        let backedUp = false
 
-        return fs.mkdir(dir)
-          .then(() => fs.trash(path.join(dir, info.id)))
-          .then(() => fs.move(tmp, path.join(dir, info.id)))
-          .then(() => {
-            this.plugins.manifests[manifest.id] = manifest
-            return manifest
-          })
+        await fs.mkdir(dir)
+
+        try {
+          if (await fs.isDirectory(dest).catch(() => false)) {
+            await fs.move(dest, backup)
+            backedUp = true
+          }
+          await fs.move(tmp, dest)
+        }
+        catch (error) {
+          if (backedUp) {
+            // A failed move may have left a partial destination; clear it so
+            // the old folder can be restored in its place.
+            await fs.remove(dest).catch(() => { })
+            await fs.move(backup, dest).catch(restoreError => {
+              this.logger.error(restoreError)
+            })
+          }
+          throw error
+        }
+
+        this.plugins.manifests[manifest.id] = manifest
+
+        if (backedUp) {
+          await fs.trash(backup)
+            .catch(error => {
+              this.logger.error(error)
+              return fs.remove(backup)
+            })
+            .catch(() => { })
+        }
+
+        return manifest
       })
       .catch(error => {
         // A staged download that never reached the move is ours to discard.

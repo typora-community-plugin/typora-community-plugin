@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, type Mock, test, vi } from 'vi
 
 vi.mock('src/io/fs/filesystem', () => ({
   default: {
+    isDirectory: vi.fn(async () => false),
     readTextSync: vi.fn(),
     remove: vi.fn(async () => { }),
     mkdir: vi.fn(async () => { }),
@@ -393,11 +394,12 @@ describe('PluginMarketplace.installPlugin()', () => {
   const manifest = { id: 'test.plugin', name: 'Test Plugin' }
 
   beforeEach(() => {
+    vi.mocked(fs.isDirectory).mockReset().mockResolvedValue(false)
     vi.mocked(fs.readTextSync).mockReset().mockReturnValue(JSON.stringify(manifest))
-    vi.mocked(fs.remove).mockClear()
-    vi.mocked(fs.mkdir).mockClear()
-    vi.mocked(fs.trash).mockClear()
-    vi.mocked(fs.move).mockClear()
+    vi.mocked(fs.remove).mockReset().mockResolvedValue(undefined)
+    vi.mocked(fs.mkdir).mockReset().mockResolvedValue(undefined)
+    vi.mocked(fs.trash).mockReset().mockResolvedValue(undefined)
+    vi.mocked(fs.move).mockReset().mockResolvedValue(undefined)
     vi.spyOn(Notice, 'error').mockImplementation(() => ({}) as any)
   })
 
@@ -421,11 +423,82 @@ describe('PluginMarketplace.installPlugin()', () => {
       position: 'global',
       dir: '/global-plugins/test.plugin',
     })
-    // The parent directory is what must exist before the move; the plugin's own
-    // folder is trashed, not created.
+    // The parent directory is what must exist before the move; a fresh install
+    // has no old folder to back up or trash.
     expect(fs.mkdir).toHaveBeenCalledWith('/global-plugins')
-    expect(fs.trash).toHaveBeenCalledWith('/global-plugins/test.plugin')
+    expect(fs.isDirectory).toHaveBeenCalledWith('/global-plugins/test.plugin')
+    expect(fs.trash).not.toHaveBeenCalled()
+    expect(fs.move).toHaveBeenCalledTimes(1)
     expect(fs.move).toHaveBeenCalledWith('/tmp/unzipped', '/global-plugins/test.plugin')
+  })
+
+  test('backs up an existing plugin before moving the new folder into place', async () => {
+    vi.mocked(fs.isDirectory).mockResolvedValue(true)
+    const order: string[] = []
+    vi.mocked(fs.move).mockImplementation(async (src: string, dest: string) => {
+      order.push(`move:${src}->${dest}`)
+    })
+    vi.mocked(fs.trash).mockImplementation(async (filepath: string) => {
+      order.push(`trash:${filepath}`)
+    })
+    const { market } = makeInstaller()
+
+    await market.installPlugin(makePlugin(), 'global')
+
+    const backup = vi.mocked(fs.move).mock.calls[0][1]
+    expect(backup).toMatch(/^\/global-plugins\/test\.plugin\.backup-\d+$/)
+    expect(order).toEqual([
+      `move:/global-plugins/test.plugin->${backup}`,
+      'move:/tmp/unzipped->/global-plugins/test.plugin',
+      `trash:${backup}`,
+    ])
+    expect((market as any).plugins.manifests['test.plugin']).toMatchObject({
+      id: 'test.plugin',
+      position: 'global',
+      dir: '/global-plugins/test.plugin',
+    })
+  })
+
+  test('restores the old plugin folder when the replacement move fails', async () => {
+    vi.mocked(fs.isDirectory).mockResolvedValue(true)
+    const calls: [string, string][] = []
+    vi.mocked(fs.move).mockImplementation(async (src: string, dest: string) => {
+      calls.push([src, dest])
+      if (src === '/tmp/unzipped') throw new Error('EBUSY')
+    })
+    const { market } = makeInstaller()
+    const plugins = (market as any).plugins
+    const original = { id: 'test.plugin', version: '1.0.0' }
+    plugins.manifests['test.plugin'] = original
+
+    await expect(market.installPlugin(makePlugin(), 'global')).rejects.toThrow('EBUSY')
+
+    const backup = calls[0][1]
+    expect(calls).toEqual([
+      ['/global-plugins/test.plugin', backup],
+      ['/tmp/unzipped', '/global-plugins/test.plugin'],
+      [backup, '/global-plugins/test.plugin'],
+    ])
+    expect(backup).toMatch(/^\/global-plugins\/test\.plugin\.backup-\d+$/)
+    expect(fs.trash).not.toHaveBeenCalled()
+    expect(plugins.manifests['test.plugin']).toBe(original)
+    expect(Notice.error).toHaveBeenCalledWith('EBUSY')
+  })
+
+  test('leaves the old plugin in place when it cannot be backed up', async () => {
+    vi.mocked(fs.isDirectory).mockResolvedValue(true)
+    vi.mocked(fs.move).mockRejectedValueOnce(new Error('EACCES'))
+    const { market } = makeInstaller()
+
+    await expect(market.installPlugin(makePlugin(), 'global')).rejects.toThrow('EACCES')
+
+    expect(fs.move).toHaveBeenCalledTimes(1)
+    expect(fs.move).toHaveBeenCalledWith(
+      '/global-plugins/test.plugin',
+      expect.stringMatching(/^\/global-plugins\/test\.plugin\.backup-\d+$/),
+    )
+    expect(fs.trash).not.toHaveBeenCalled()
+    expect((market as any).plugins.manifests['test.plugin']).toBeUndefined()
   })
 
   test('installs a vault plugin into the vault plugins directory', async () => {
@@ -481,6 +554,9 @@ describe('PluginMarketplace.installPlugin()', () => {
     await expect(market.installPlugin(makePlugin(), 'global')).rejects.toThrow('EBUSY')
 
     expect((market as any).plugins.manifests['test.plugin']).toBeUndefined()
+    // A fresh install has no old folder to restore, so the staging folder is
+    // not moved back over anything.
+    expect(fs.move).toHaveBeenCalledTimes(1)
   })
 
   test('logs and rethrows download failures', async () => {
