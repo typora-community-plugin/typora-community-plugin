@@ -26,10 +26,12 @@ function deferred() {
 }
 
 let plugins: any
+let setTabPill: ReturnType<typeof vi.fn>
 
 beforeEach(() => {
   vi.useFakeTimers()
   const info = { id: 'acme', description: 'Acme plugin', newestVersion: '1.1.0' }
+  setTabPill = vi.fn()
   plugins = {
     manifests: {
       acme: { id: 'acme', name: 'Acme', description: 'Acme plugin', version: '1.0.0', author: 'Acme', position: 'global', dir: '/plugins/acme' },
@@ -53,6 +55,9 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  // `createTab()` appends to `document.body`; without this the containers pile up
+  // across cases and later queries can match an earlier test's rows.
+  document.body.innerHTML = ''
   vi.useRealTimers()
   vi.restoreAllMocks()
 })
@@ -62,7 +67,7 @@ function createTab() {
     { on: vi.fn() } as any,
     { t: { settingTabs: { plugins: t } } } as any,
     plugins,
-    { setTabPill: vi.fn() } as any,
+    { setTabPill } as any,
   )
   document.body.append(tab.containerEl)
   // The constructor schedules a first render after a second; let it run, then
@@ -109,6 +114,11 @@ function typeSearch(tab: PluginManagerSettingTab, value: string) {
 /** The screen-reader status line. */
 function status(tab: PluginManagerSettingTab) {
   return tab.containerEl.querySelector<HTMLElement>('.typ-plugin-status')!
+}
+
+/** Lets `loadCommunityPlugins()` settle, so the deferred redraw runs. */
+function loadMarketplace() {
+  plugins.marketplace.loadCommunityPlugins = vi.fn(async () => { })
 }
 
 async function settle() {
@@ -486,6 +496,130 @@ describe('PluginManagerSettingTab accessible status', () => {
     tab.onshow()
 
     expect(tab.containerEl.querySelectorAll('.typ-plugin-status')).toHaveLength(1)
+  })
+})
+
+
+describe('PluginManagerSettingTab marketplace load redraw', () => {
+
+  it('redraws the rows once the plugin list arrives', async () => {
+    // The list is not loaded when the tab first draws, so a plugin installed by
+    // that load only appears after the deferred redraw.
+    let resolveLoad!: () => void
+    plugins.marketplace.loadCommunityPlugins = vi.fn(
+      () => new Promise<void>(resolve => { resolveLoad = resolve })
+    )
+    const tab = createTab()
+
+    expect(row(tab, 'beta')).toBeNull()
+
+    plugins.manifests.beta = { id: 'beta', name: 'Beta', description: 'Beta plugin', version: '1.0.0', author: 'Beta', position: 'global' }
+    resolveLoad()
+    await settle()
+
+    expect(row(tab, 'beta')).not.toBeNull()
+  })
+
+  it('keeps the typed filter when the redraw lands after a search', async () => {
+    addBeta()
+    loadMarketplace()
+    const tab = createTab()
+
+    typeSearch(tab, 'acme')
+    await settle()
+
+    expect(search(tab).value).toBe('acme')
+    expect(row(tab, 'beta')).toBeNull()
+  })
+
+  it('draws every plugin once the load lands with no filter typed', async () => {
+    // The common path: the tab opens, the list loads, and nothing was filtered.
+    let resolveLoad!: () => void
+    plugins.marketplace.loadCommunityPlugins = vi.fn(
+      () => new Promise<void>(resolve => { resolveLoad = resolve })
+    )
+    const tab = createTab()
+
+    expect(row(tab, 'beta')).toBeNull()
+
+    plugins.manifests.beta = { id: 'beta', name: 'Beta', description: 'Beta plugin', version: '1.0.0', author: 'Beta', position: 'global' }
+    resolveLoad()
+    await settle()
+
+    expect(row(tab)).not.toBeNull()
+    expect(row(tab, 'beta')).not.toBeNull()
+  })
+
+  it('survives a plugin list that fails to load', async () => {
+    plugins.marketplace.loadCommunityPlugins = vi.fn(async () => { throw new Error('offline') })
+    const tab = createTab()
+
+    await settle()
+
+    // The rows drawn before the load stay; only the redraw is skipped.
+    expect(row(tab)).not.toBeNull()
+  })
+})
+
+
+describe('PluginManagerSettingTab successful Update', () => {
+
+  it('clears the update badge so Update is offered again only when a newer version appears', async () => {
+    const info = plugins.marketplace.getPlugin('acme')
+    plugins.updatePlugin.mockImplementation(async (): Promise<void> => {
+      plugins.manifests.acme.version = '1.1.0'
+      return undefined
+    })
+    const tab = createTab()
+
+    expect(button(tab, 'Update').style.display).not.toBe('none')
+
+    press(button(tab, 'Update'))
+    await settle()
+
+    // The row is redrawn from the new manifest, and `newestVersion` was cleared,
+    // so there is nothing left to update to.
+    expect(info.newestVersion).toBeUndefined()
+    expect(row(tab)!.querySelector<HTMLButtonElement>('button[title="Update"]')!.style.display).toBe('none')
+  })
+
+  it('unlocks the row and keeps it drawn after a successful Update', async () => {
+    const op = deferred()
+    plugins.updatePlugin.mockReturnValue(op.promise)
+    const tab = createTab()
+
+    press(button(tab, 'Update'))
+    expect(button(tab, 'Update').disabled).toBe(true)
+
+    op.resolve()
+    await settle()
+
+    expect(row(tab)).not.toBeNull()
+    expect(button(tab, 'Update').disabled).toBe(false)
+    expect(checkbox(tab).disabled).toBe(false)
+  })
+
+  it('counts the updated plugin out of the tab pill', async () => {
+    plugins.updatePlugin.mockImplementation(async (): Promise<void> => {
+      plugins.manifests.acme.version = '1.1.0'
+      return undefined
+    })
+    const tab = createTab()
+
+    expect(setTabPill).toHaveBeenLastCalledWith(tab, 1)
+
+    press(button(tab, 'Update'))
+    await settle()
+
+    expect(setTabPill).toHaveBeenLastCalledWith(tab, undefined)
+  })
+
+  it('offers no Update button for a plugin outside the marketplace', async () => {
+    plugins.marketplace.getPlugin = (): undefined => undefined
+    const tab = createTab()
+
+    expect(row(tab)).not.toBeNull()
+    expect(button(tab, 'Update').style.display).toBe('none')
   })
 })
 
