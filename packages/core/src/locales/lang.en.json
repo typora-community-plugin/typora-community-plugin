@@ -148,7 +148,9 @@
       "statusUpdating": "Updating {0}…",
       "statusUninstalling": "Uninstalling {0}…",
       "statusUpdated": "{0} updated.",
-      "statusUninstalled": "{0} uninstalled."
+      "statusUninstalled": "{0} uninstalled.",
+      "statusUpdateFailed": "Failed to update {0}.",
+      "statusUninstallFailed": "Failed to uninstall {0}."
     },
     "about": {
       "name": "About",

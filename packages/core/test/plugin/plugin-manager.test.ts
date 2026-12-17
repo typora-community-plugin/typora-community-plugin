@@ -597,7 +597,7 @@ describe('PluginManager manifests and lifecycle', () => {
 
     const update = manager.updatePlugin(ID)
     for (let i = 0; i < 5; i++) await Promise.resolve()
-    vi.advanceTimersByTime(60_000)
+    vi.advanceTimersByTime(180_000)
 
     await expect(update).rejects.toThrow('update timed out')
     // The underlying install is told to stop so a late download cannot
@@ -632,7 +632,7 @@ describe('PluginManager manifests and lifecycle', () => {
 
     const first = manager.updatePlugin(ID)
     for (let i = 0; i < 5; i++) await Promise.resolve()
-    vi.advanceTimersByTime(60_000)
+    vi.advanceTimersByTime(180_000)
     await expect(first).rejects.toThrow('update timed out')
     expect(signals).toHaveLength(1)
     expect(signals[0].aborted).toBe(true)

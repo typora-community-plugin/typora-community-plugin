@@ -88,7 +88,11 @@ export class PluginManagerSettingTab extends SettingTab {
 
   /** Speaks a status change to assistive technology. */
   private announce(message: string) {
-    if (this.statusEl) this.statusEl.textContent = message
+    if (!this.statusEl) return
+    // Repeating the same text is not a DOM change, so a live region would stay
+    // silent; clearing it first makes every announcement observable.
+    if (this.statusEl.textContent === message) this.statusEl.textContent = ''
+    this.statusEl.textContent = message
   }
 
   private _loadPromise: Promise<void> | undefined
@@ -177,6 +181,12 @@ export class PluginManagerSettingTab extends SettingTab {
 
     running
       .catch(() => {
+        // The operation did not finish: tell assistive technology so the status
+        // does not stay on the in-progress text, and so a retry is announced.
+        this.announce(format(
+          action === 'update' ? t.statusUpdateFailed : t.statusUninstallFailed,
+          [name],
+        ))
         // No report here: PluginManager and the marketplace already log and show
         // every failure of an Update or Uninstall, so logging again would record
         // the same error twice. Redraw only to drop rows whose plugin is gone —

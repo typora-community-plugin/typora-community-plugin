@@ -15,6 +15,8 @@ const t = {
   statusUninstalling: 'Uninstalling {0}…',
   statusUpdated: '{0} updated.',
   statusUninstalled: '{0} uninstalled.',
+  statusUpdateFailed: 'Failed to update {0}.',
+  statusUninstallFailed: 'Failed to uninstall {0}.',
 }
 
 /** A promise the test settles by hand, to hold an operation in flight. */
@@ -477,15 +479,29 @@ describe('PluginManagerSettingTab accessible status', () => {
     expect(status(tab).textContent).toBe('Acme uninstalled.')
   })
 
-  it('does not announce success after a failed operation', async () => {
+  it('announces a failed Uninstall instead of leaving the progress text', async () => {
     plugins.uninstallPlugin.mockImplementationOnce(() => Promise.reject(new Error('EBUSY')))
     const tab = createTab()
 
     press(button(tab, 'Uninstall'))
     await settle()
 
-    // PluginManager reports the failure itself; only the start was announced.
-    expect(status(tab).textContent).toBe('Uninstalling Acme…')
+    // PluginManager reports the error itself; the live region moves off the
+    // in-progress text and does not claim success.
+    expect(status(tab).textContent).toBe('Failed to uninstall Acme.')
+  })
+
+  it('announces a failed Update, then the retry when it starts', async () => {
+    plugins.updatePlugin.mockImplementationOnce(() => Promise.reject(new Error('EBUSY')))
+    const tab = createTab()
+
+    press(button(tab, 'Update'))
+    await settle()
+    expect(status(tab).textContent).toBe('Failed to update Acme.')
+
+    plugins.updatePlugin.mockReturnValueOnce(deferred().promise)
+    press(button(tab, 'Update'))
+    expect(status(tab).textContent).toBe('Updating Acme…')
   })
 
   it('keeps one live region across redraws', async () => {

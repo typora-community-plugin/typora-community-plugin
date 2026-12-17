@@ -148,7 +148,9 @@
       "statusUpdating": "{0} wird aktualisiert…",
       "statusUninstalling": "{0} wird deinstalliert…",
       "statusUpdated": "{0} aktualisiert.",
-      "statusUninstalled": "{0} deinstalliert."
+      "statusUninstalled": "{0} deinstalliert.",
+      "statusUpdateFailed": "Aktualisieren von {0} fehlgeschlagen.",
+      "statusUninstallFailed": "Deinstallieren von {0} fehlgeschlagen."
     },
     "about": {
       "name": "Über",

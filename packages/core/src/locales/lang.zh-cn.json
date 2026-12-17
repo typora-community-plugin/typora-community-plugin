@@ -148,7 +148,9 @@
       "statusUpdating": "正在更新 {0}…",
       "statusUninstalling": "正在卸载 {0}…",
       "statusUpdated": "{0} 已更新。",
-      "statusUninstalled": "{0} 已卸载。"
+      "statusUninstalled": "{0} 已卸载。",
+      "statusUpdateFailed": "更新 {0} 失败。",
+      "statusUninstallFailed": "卸载 {0} 失败。"
     },
     "about": {
       "name": "关于",
