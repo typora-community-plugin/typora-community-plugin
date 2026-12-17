@@ -1,6 +1,7 @@
 import 'src/setup-test-env'
 import { registerService } from 'src/common/service'
 import fs from 'src/io/fs/filesystem'
+import { CommandCancelledError } from 'src/io/shell'
 import { PluginManager } from 'src/plugin/plugin-manager'
 import { Notice } from 'src/ui/components/notice'
 import { File } from 'typora'
@@ -502,6 +503,29 @@ describe('PluginManager manifests and lifecycle', () => {
 
     expect(Notice.error).toHaveBeenCalledWith('EBUSY: resource busy or locked')
     // Nothing is forgotten, so the row stays and the removal can be retried.
+    expect(manager.manifests[ID]).toBeDefined()
+    expect(manager.enabledPlugins[ID]).toBe(true)
+    expect(manager.instances[ID]).toBeDefined()
+
+    vi.advanceTimersByTime(1_000)
+    expect((manager as any).config.writeConfigJson).not.toHaveBeenCalled()
+  })
+
+  test('uninstallPlugin treats a cancelled approval as a decision, not an error', async () => {
+    const manager = createManager()
+    manager.manifests[ID] = manifest({ dir: '/plugins/test' })
+    manager.enabledPlugins[ID] = true
+    manager.instances[ID] = { unload: vi.fn() } as any
+    vi.mocked(fs.remove).mockRejectedValueOnce(new CommandCancelledError())
+
+    await expect(manager.uninstallPlugin(ID)).rejects.toThrow(CommandCancelledError)
+
+    // No red Notice for a dialog the user chose to close.
+    expect(Notice.error).not.toHaveBeenCalled()
+    expect((manager as any).logger.error).not.toHaveBeenCalled()
+    expect((manager as any).logger.warn).toHaveBeenCalledWith('Removing the plugin folder was cancelled: /plugins/test')
+
+    // Still installed, so Uninstall can be retried.
     expect(manager.manifests[ID]).toBeDefined()
     expect(manager.enabledPlugins[ID]).toBe(true)
     expect(manager.instances[ID]).toBeDefined()

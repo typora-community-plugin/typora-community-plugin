@@ -288,6 +288,9 @@ export class PluginManager {
    * the enabled config and the settings row all stay as they are, so a failed
    * removal leaves a plugin the user can retry instead of a rowless folder
    * left behind on disk.
+   *
+   * Cancelling the macOS approval dialog rejects like any other failure, but it
+   * is not reported as an error: the plugin stays installed and nothing is shown.
    */
   uninstallPlugin(id: string): Promise<void> {
     const dir = this.manifests[id]?.dir
@@ -298,6 +301,13 @@ export class PluginManager {
 
     return fs.remove(dir)
       .catch(error => {
+        // Cancelling the macOS approval dialog is a decision, not a failure:
+        // nothing is reported as broken, and the plugin stays installed.
+        if (isCommandCancelled(error)) {
+          this.logger.warn(`Removing the plugin folder was cancelled: ${dir}`)
+          throw error
+        }
+
         // Report here, as installPlugin does, so a failed removal is shown
         // once whether Uninstall or Update started it.
         this.logger.error(error)
