@@ -11,8 +11,14 @@
     background: var(--active-toggle-btn-color);
   }
 
+  /**
+   * A disabled button must read as unavailable, not merely as "not clickable".
+   * The opacity applies to every variant, so `.primary` and `.danger` no longer
+   * stay at full saturation while their action is running.
+   */
   &:disabled {
     cursor: not-allowed;
+    opacity: .5;
   }
 
   /**
