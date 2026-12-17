@@ -1,6 +1,6 @@
 import 'src/setup-test-env'
 import { PluginMarketplaceSettingTab } from 'src/ui/settings/tabs/plugin-marketplace-setting-tab'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 
 // Pin the platform, so the tests do not depend on the machine that runs them.
@@ -53,6 +53,12 @@ beforeEach(() => {
   plugins = { manifests: {} }
 })
 
+afterEach(() => {
+  // `createTab()` appends to `document.body`; without this the containers pile up
+  // across cases and later queries can match an earlier test's rows.
+  document.body.innerHTML = ''
+})
+
 /**
  * Builds the tab and waits for its plugin list. It returns the tab inside an
  * object: a View has a `then` method, so awaiting a View itself would
@@ -70,7 +76,12 @@ async function createTab() {
   )
   document.body.append(tab.containerEl)
   tab.onshow()
-  await new Promise(resolve => setTimeout(resolve))
+  // The load resolves in microtasks; poll quickly instead of waiting for the
+  // default 50ms interval on every case.
+  await vi.waitFor(() => {
+    expect(tab.containerEl.querySelectorAll('.typ-plugin-item'))
+      .toHaveLength(marketplace.pluginList.length)
+  }, { interval: 1 })
   return { tab }
 }
 
