@@ -6,7 +6,6 @@ import path from 'src/path'
 import { Notice } from 'src/ui/components/notice'
 import { debounced, format, TimeoutError, withTimeout } from 'src/utils'
 import * as versions from 'src/utils/versions'
-import { bridge, File, JSBridge } from 'typora'
 import type { Plugin } from "./plugin"
 import type { PluginManifest, PluginPosition } from "./plugin-manifest"
 import type { PluginMarketplace } from './plugin-marketplace'
@@ -296,9 +295,7 @@ export class PluginManager {
   }
 
   /**
-   * Open an installed plugin's folder in the system file manager, the way
-   * Typora's own `JSBridge.openFolder` does. On macOS that is a bridge call,
-   * so it runs no shell command and asks for no confirmation.
+   * Open an installed plugin's folder in the system file manager.
    */
   async openPluginFolder(id: string) {
     const manifest = this.manifests[id]
@@ -312,12 +309,7 @@ export class PluginManager {
 
     // Report a failure here: the caller is a click handler with nowhere to send it.
     try {
-      if (File.isMac) {
-        bridge.callHandler('path.openFolderInFinder', dir)
-      }
-      else {
-        await JSBridge.invoke('shell.openItem', dir)
-      }
+      await fs.openFolder(dir)
     } catch (error) {
       this.logger.error(error)
       Notice.error(error instanceof Error ? error.message : String(error))

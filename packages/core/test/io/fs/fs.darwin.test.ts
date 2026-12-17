@@ -331,4 +331,19 @@ describe('MacFS', () => {
     })
     expect(shellRun).not.toHaveBeenCalled()
   })
+
+  test('opens a folder in Finder through the bridge, without a shell command', async () => {
+    callHandler.mockImplementation(() => {})
+
+    await expect(fs.openFolder('/plugins/test')).resolves.toBeUndefined()
+
+    expect(callHandler).toHaveBeenCalledWith('path.openFolderInFinder', '/plugins/test')
+    expect(shellRun).not.toHaveBeenCalled()
+  })
+
+  test('rejects when the Finder bridge handler throws', async () => {
+    callHandler.mockImplementation(() => { throw new Error('no handler') })
+
+    await expect(fs.openFolder('/plugins/test')).rejects.toThrow('no handler')
+  })
 })

@@ -348,6 +348,14 @@ export class MacFS extends FileAdapter {
     })
   }
 
+  /**
+   * Open the folder in Finder through Typora's own bridge handler, so it runs
+   * no shell command and shows no approval dialog.
+   */
+  async openFolder(dirpath: string): Promise<void> {
+    bridge.callHandler('path.openFolderInFinder', dirpath)
+  }
+
   private _isDirectory(filepath: string): Promise<boolean | undefined> {
     return this.isDirectory(filepath).catch((): undefined => undefined)
   }

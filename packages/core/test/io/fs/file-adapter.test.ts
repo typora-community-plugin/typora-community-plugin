@@ -17,6 +17,7 @@ class TestFileAdapter extends FileAdapter {
   mockAppendText = vi.fn()
   mockRemove = vi.fn()
   mockTrash = vi.fn()
+  mockOpenFolder = vi.fn()
 
   async access(filepath: string) { return this.mockAccess(filepath) }
   async exists(filepath: string) { return this.mockExists(filepath) }
@@ -32,6 +33,7 @@ class TestFileAdapter extends FileAdapter {
   async appendText(filepath: string, text: string) { return this.mockAppendText(filepath, text) }
   async remove(filepath: string) { return this.mockRemove(filepath) }
   async trash(filepath: string) { return this.mockTrash(filepath) }
+  async openFolder(dirpath: string) { return this.mockOpenFolder(dirpath) }
 }
 
 
@@ -279,6 +281,7 @@ describe('FileAdapter', () => {
       await adapter.appendText('/test/file.txt', 'extra')
       await adapter.remove('/test/file.txt')
       await adapter.trash('/test/file.txt')
+      await adapter.openFolder('/test/dir')
 
       expect(adapter.mockAccess).toHaveBeenCalledWith('/test/file.txt')
       expect(adapter.mockExists).toHaveBeenCalledWith('/test/file.txt')

@@ -4,7 +4,6 @@ import fs from 'src/io/fs/filesystem'
 import { CommandCancelledError } from 'src/io/shell'
 import { PluginManager } from 'src/plugin/plugin-manager'
 import { Notice } from 'src/ui/components/notice'
-import { File } from 'typora'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 vi.mock('src/io/fs/filesystem', () => ({
@@ -12,6 +11,7 @@ vi.mock('src/io/fs/filesystem', () => ({
     isDirectory: vi.fn(),
     list: vi.fn(),
     listDirs: vi.fn(),
+    openFolder: vi.fn(),
     readTextSync: vi.fn(),
     remove: vi.fn(),
   },
@@ -205,6 +205,7 @@ describe('PluginManager manifests and lifecycle', () => {
     vi.mocked(fs.isDirectory).mockReset().mockResolvedValue(true)
     vi.mocked(fs.list).mockReset().mockResolvedValue([])
     vi.mocked(fs.listDirs).mockReset().mockResolvedValue([])
+    vi.mocked(fs.openFolder).mockReset().mockResolvedValue(undefined)
     vi.mocked(fs.readTextSync).mockReset().mockReturnValue('{}')
     vi.mocked(fs.remove).mockReset().mockResolvedValue(undefined)
     vi.spyOn(Notice, 'info').mockImplementation(() => ({}) as any)
@@ -732,43 +733,13 @@ describe('PluginManager manifests and lifecycle', () => {
   })
 
   describe('openPluginFolder', () => {
-    const g = globalThis as any
-    let bridge: { callHandler: ReturnType<typeof vi.fn> }
-    let jsBridge: { invoke: ReturnType<typeof vi.fn> }
-
-    beforeEach(() => {
-      bridge = { callHandler: vi.fn() }
-      jsBridge = { invoke: vi.fn().mockResolvedValue(undefined) }
-      g.bridge = bridge
-      g.JSBridge = jsBridge
-    })
-
-    afterEach(() => {
-      File.isMac = false
-      delete g.bridge
-      delete g.JSBridge
-    })
-
-    test('opens the folder through the macOS bridge, without a shell command', async () => {
-      File.isMac = true
+    test('opens the folder through the filesystem adapter', async () => {
       const manager = createManager()
       manager.manifests[ID] = manifest({ dir: '/plugins/test' })
 
       await manager.openPluginFolder(ID)
 
-      expect(bridge.callHandler).toHaveBeenCalledWith('path.openFolderInFinder', '/plugins/test')
-      expect(jsBridge.invoke).not.toHaveBeenCalled()
-    })
-
-    test('opens the folder with shell.openItem on Windows and Linux', async () => {
-      File.isMac = false
-      const manager = createManager()
-      manager.manifests[ID] = manifest({ dir: 'C:\\plugins\\test' })
-
-      await manager.openPluginFolder(ID)
-
-      expect(jsBridge.invoke).toHaveBeenCalledWith('shell.openItem', 'C:\\plugins\\test')
-      expect(bridge.callHandler).not.toHaveBeenCalled()
+      expect(fs.openFolder).toHaveBeenCalledWith('/plugins/test')
     })
 
     test('reports a folder that is gone instead of opening it', async () => {
@@ -779,12 +750,11 @@ describe('PluginManager manifests and lifecycle', () => {
       await manager.openPluginFolder(ID)
 
       expect(Notice.error).toHaveBeenCalledWith('no folder for Test Plugin')
-      expect(jsBridge.invoke).not.toHaveBeenCalled()
-      expect(bridge.callHandler).not.toHaveBeenCalled()
+      expect(fs.openFolder).not.toHaveBeenCalled()
     })
 
     test('reports a failed open instead of rejecting', async () => {
-      jsBridge.invoke.mockRejectedValue(new Error('cannot open'))
+      vi.mocked(fs.openFolder).mockRejectedValue(new Error('cannot open'))
       const manager = createManager()
       manager.manifests[ID] = manifest({ dir: '/plugins/test' })
 
@@ -793,9 +763,8 @@ describe('PluginManager manifests and lifecycle', () => {
       expect(Notice.error).toHaveBeenCalledWith('cannot open')
     })
 
-    test('reports a throw from the macOS bridge instead of rejecting', async () => {
-      File.isMac = true
-      bridge.callHandler.mockImplementation(() => { throw new Error('no handler') })
+    test('reports an adapter that throws synchronously instead of rejecting', async () => {
+      vi.mocked(fs.openFolder).mockImplementation(() => { throw new Error('no handler') })
       const manager = createManager()
       manager.manifests[ID] = manifest({ dir: '/plugins/test' })
 
@@ -812,6 +781,7 @@ describe('PluginManager manifests and lifecycle', () => {
 
       expect(Notice.error).toHaveBeenCalledWith('no folder for Test Plugin')
       expect(fs.isDirectory).not.toHaveBeenCalled()
+      expect(fs.openFolder).not.toHaveBeenCalled()
     })
   })
 

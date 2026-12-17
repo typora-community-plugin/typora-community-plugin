@@ -89,4 +89,8 @@ export class NodeFS extends FileAdapter {
   trash(filepath: string): Promise<void> {
     return JSBridge.invoke('shell.trashItem', filepath)
   }
+
+  async openFolder(dirpath: string): Promise<void> {
+    await JSBridge.invoke('shell.openItem', dirpath)
+  }
 }

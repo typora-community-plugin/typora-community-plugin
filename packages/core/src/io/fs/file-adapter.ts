@@ -129,6 +129,15 @@ export abstract class FileAdapter {
    */
   abstract remove(filepath: string): Promise<void>
   abstract trash(filepath: string): Promise<void>
+
+  /**
+   * Open a folder in the system file manager.
+   *
+   * On macOS this goes through Typora's `path.openFolderInFinder` bridge
+   * handler, so it runs no shell command and shows no approval dialog. Node
+   * platforms use Electron's `shell.openItem`.
+   */
+  abstract openFolder(dirpath: string): Promise<void>
 }
 
 export interface FileStats {
