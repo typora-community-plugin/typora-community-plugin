@@ -4,7 +4,7 @@ import { NodeFS } from 'src/io/fs/fs.node'
 let invoke: ReturnType<typeof vi.fn>
 
 beforeEach(() => {
-  invoke = vi.fn(async () => undefined)
+  invoke = vi.fn(async () => '')
   ;(globalThis as any).JSBridge = { invoke }
 })
 
@@ -26,5 +26,13 @@ describe('NodeFS', () => {
     const fs = new NodeFS()
 
     await expect(fs.openFolder('C:\\plugins\\test')).rejects.toThrow('cannot open')
+  })
+
+  test('rejects when shell.openItem resolves an error string', async () => {
+    invoke.mockResolvedValue('Failed to open path')
+    const fs = new NodeFS()
+
+    await expect(fs.openFolder('C:\\plugins\\test'))
+      .rejects.toThrow("Failed to open 'C:\\plugins\\test'.")
   })
 })

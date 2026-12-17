@@ -91,6 +91,9 @@ export class NodeFS extends FileAdapter {
   }
 
   async openFolder(dirpath: string): Promise<void> {
-    await JSBridge.invoke('shell.openItem', dirpath)
+    const result = await JSBridge.invoke('shell.openItem', dirpath)
+    if (typeof result === 'string' && result !== '') {
+      throw new Error(`Failed to open '${dirpath}'.`)
+    }
   }
 }
