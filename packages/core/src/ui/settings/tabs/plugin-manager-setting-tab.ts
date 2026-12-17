@@ -24,6 +24,9 @@ export class PluginManagerSettingTab extends SettingTab {
    */
   private busyPlugins = new Map<string, PluginAction>()
 
+  /** The search box, kept so a redraw can re-apply the current filter. */
+  private searchInput?: HTMLInputElement
+
   get name() {
     return this.i18n.t.settingTabs.plugins.name
   }
@@ -59,6 +62,7 @@ export class PluginManagerSettingTab extends SettingTab {
     this.addSetting(setting => {
       setting.addName(t.searchPlugin)
       setting.addText(input => {
+        this.searchInput = input
         input.oninput = debounce(() => {
           this.renderPluginList(input.value)
         }, 500)
@@ -75,7 +79,12 @@ export class PluginManagerSettingTab extends SettingTab {
   private _loadPromise: Promise<void> | undefined
   private _renderVersion = 0
 
-  private renderPluginList(query: string = '') {
+  /**
+   * Redraws the plugin rows. Without an explicit query, the current search text
+   * is reused, so a redraw after a failed Update or Uninstall keeps the filter
+   * the user typed instead of silently showing every plugin again.
+   */
+  private renderPluginList(query: string = this.searchInput?.value ?? '') {
     const version = ++this._renderVersion
     query = query.toLowerCase()
 

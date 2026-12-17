@@ -85,6 +85,23 @@ function press(el: HTMLButtonElement) {
   el.dispatchEvent(new MouseEvent('click', { bubbles: true }))
 }
 
+/** Adds a second plugin, so a search filter has something to hide. */
+function addBeta() {
+  plugins.manifests.beta = { id: 'beta', name: 'Beta', description: 'Beta plugin', version: '1.0.0', author: 'Beta', position: 'global' }
+}
+
+function search(tab: PluginManagerSettingTab) {
+  return tab.containerEl.querySelector<HTMLInputElement>('input:not([type="checkbox"])')!
+}
+
+/** Types into the search box and lets the debounce run. */
+function typeSearch(tab: PluginManagerSettingTab, value: string) {
+  const input = search(tab)
+  input.value = value
+  input.dispatchEvent(new Event('input'))
+  vi.advanceTimersByTime(500)
+}
+
 async function settle() {
   await vi.runAllTimersAsync()
 }
@@ -317,6 +334,70 @@ describe('PluginManagerSettingTab busy state across redraws', () => {
     await settle()
     expect(row(tab)!.hasAttribute('aria-busy')).toBe(false)
     expect(button(tab, 'Update').querySelector('.fa-spinner')).toBeNull()
+  })
+})
+
+
+describe('PluginManagerSettingTab search filter across redraws', () => {
+
+  it('keeps the typed filter after a failed Update', async () => {
+    addBeta()
+    plugins.updatePlugin.mockImplementationOnce((id: string) => {
+      delete plugins.manifests[id]
+      return Promise.reject(new Error('EBUSY'))
+    })
+    const tab = createTab()
+
+    typeSearch(tab, 'acme')
+    expect(row(tab, 'beta')).toBeNull()
+
+    press(button(tab, 'Update'))
+    await settle()
+
+    // The redraw runs without an explicit query, so the filter still applies.
+    expect(search(tab).value).toBe('acme')
+    expect(row(tab, 'beta')).toBeNull()
+  })
+
+  it('keeps the typed filter after a failed Uninstall', async () => {
+    addBeta()
+    plugins.uninstallPlugin.mockImplementationOnce(() => Promise.reject(new Error('EBUSY')))
+    const tab = createTab()
+
+    typeSearch(tab, 'beta')
+    expect(row(tab)).toBeNull()
+
+    press(button(tab, 'Uninstall', 'beta'))
+    await settle()
+
+    expect(search(tab).value).toBe('beta')
+    expect(row(tab)).toBeNull()
+    expect(row(tab, 'beta')).not.toBeNull()
+  })
+
+  it('keeps the typed filter after a successful Update', async () => {
+    addBeta()
+    plugins.updatePlugin.mockResolvedValue(undefined)
+    const tab = createTab()
+
+    typeSearch(tab, 'acme')
+    press(button(tab, 'Update'))
+    await settle()
+
+    expect(search(tab).value).toBe('acme')
+    expect(row(tab, 'beta')).toBeNull()
+  })
+
+  it('shows every plugin again once the search box is cleared', async () => {
+    addBeta()
+    const tab = createTab()
+
+    typeSearch(tab, 'acme')
+    expect(row(tab, 'beta')).toBeNull()
+
+    typeSearch(tab, '')
+    expect(row(tab)).not.toBeNull()
+    expect(row(tab, 'beta')).not.toBeNull()
   })
 })
 
