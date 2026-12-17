@@ -264,7 +264,11 @@ export class PluginManager {
 
     const isEnabled = this.enabledPlugins[id]
 
-    await this.uninstallPlugin(id)
+    // `installPlugin` validates its download and replaces the folder in one step,
+    // so no uninstall is needed here and none is done: uninstalling first would
+    // delete the plugin before the download is known to be good, leaving a failed
+    // update with nothing to fall back on. The old folder stays until the new one
+    // is ready, which keeps Update retryable after any failure below.
 
     // The download is usually slower than the version check, so it gets a
     // longer budget. `installPlugin` reports its own failures, but not one

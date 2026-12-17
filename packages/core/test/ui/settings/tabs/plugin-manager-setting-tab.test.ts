@@ -221,9 +221,21 @@ describe('PluginManagerSettingTab repeated clicks', () => {
     expect(button(tab, 'Uninstall').disabled).toBe(false)
   })
 
-  it('redraws the list after a failed Update, so no row outlives its manifest', async () => {
-    // The real updatePlugin uninstalls before it installs, so a failed install
-    // leaves the manifest gone while the row is still drawn.
+  it('keeps the row after a failed Update, so the plugin can be retried', async () => {
+    // The real updatePlugin replaces the folder only once its download is valid,
+    // so a failed update leaves the plugin installed and its row in place.
+    plugins.updatePlugin.mockImplementationOnce(() => Promise.reject(new Error('EBUSY')))
+    const tab = createTab()
+
+    press(button(tab, 'Update'))
+    await settle()
+
+    expect(row(tab)).not.toBeNull()
+    expect(button(tab, 'Update').disabled).toBe(false)
+  })
+
+  it('drops a row whose plugin is gone from `manifests`', async () => {
+    // A redraw follows `manifests`, so a row can never outlive its manifest.
     plugins.updatePlugin.mockImplementationOnce((id: string) => {
       delete plugins.manifests[id]
       return Promise.reject(new Error('EBUSY'))

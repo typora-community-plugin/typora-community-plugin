@@ -452,14 +452,38 @@ describe('PluginManager manifests and lifecycle', () => {
       getPluginNewestVersion: vi.fn(async () => '2.0.0'),
       installPlugin,
     } as any
-    vi.spyOn(manager, 'uninstallPlugin').mockResolvedValue(undefined as any)
+    const uninstall = vi.spyOn(manager, 'uninstallPlugin')
     const enable = vi.spyOn(manager, 'enablePlugin').mockResolvedValue(undefined)
 
     await manager.updatePlugin(ID)
 
     expect(installPlugin).toHaveBeenCalledWith(expect.objectContaining({ id: ID }), 'vault')
+    // The install replaces the folder itself, so uninstalling first would only
+    // delete the plugin before the download is known to be good.
+    expect(uninstall).not.toHaveBeenCalled()
     expect(enable).toHaveBeenCalledWith(ID)
     expect(Notice.success).toHaveBeenCalledWith('Test Plugin updated')
+  })
+
+  test('updatePlugin leaves the installed plugin intact when the install fails', async () => {
+    // The old folder is only replaced once the download validates, so a failed
+    // update leaves a working plugin rather than a deleted one.
+    const manager = createManager()
+    const original = manifest({ version: '1.0.0', position: 'vault' })
+    manager.manifests[ID] = original
+    manager.enabledPlugins[ID] = true
+    manager.marketplace = {
+      getPlugin: vi.fn(() => ({ id: ID, repo: 'a/b' })),
+      getPluginNewestVersion: vi.fn(async () => '2.0.0'),
+      installPlugin: vi.fn(async () => { throw new Error('EBUSY') }),
+    } as any
+
+    await expect(manager.updatePlugin(ID)).rejects.toThrow('EBUSY')
+
+    expect(fs.remove).not.toHaveBeenCalled()
+    expect(manager.manifests[ID]).toBe(original)
+    expect(manager.enabledPlugins[ID]).toBe(true)
+    expect(Notice.success).not.toHaveBeenCalled()
   })
 
   test('updatePlugin rejects when the version check hangs past the timeout', async () => {
@@ -488,7 +512,6 @@ describe('PluginManager manifests and lifecycle', () => {
     const manager = createManager()
     manager.manifests[ID] = manifest({ version: '1.0.0' })
     manager.enabledPlugins[ID] = true
-    vi.spyOn(manager, 'uninstallPlugin').mockResolvedValue(undefined as any)
     manager.marketplace = {
       getPlugin: vi.fn(() => ({ id: ID, repo: 'a/b' })),
       getPluginNewestVersion: vi.fn(async () => '2.0.0'),
@@ -501,6 +524,9 @@ describe('PluginManager manifests and lifecycle', () => {
     await expect(update).rejects.toThrow('update timed out')
     // The success Notice must not fire for an install that never finished.
     expect(Notice.success).not.toHaveBeenCalled()
+    // A hung download never replaced the folder, so the plugin is untouched.
+    expect(fs.remove).not.toHaveBeenCalled()
+    expect(manager.manifests[ID]).toBeDefined()
   })
 
   test('uninstallPlugin removes files and forgets the plugin', async () => {

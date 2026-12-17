@@ -169,39 +169,69 @@ export class PluginMarketplace extends Events<{ 'stats:loaded'(): void }> {
       .catch(() => this.pluginStats = {})
   }
 
+  /**
+   * Install or replace a plugin.
+   *
+   * The download is validated in full before anything installed is touched: the
+   * manifest is read and checked, and only then is the destination replaced. A
+   * failure therefore leaves an existing plugin exactly as it was, which is what
+   * lets `PluginManager.updatePlugin()` retry after a bad download.
+   */
   installPlugin(info: PluginMarketInfo, position: PluginPosition) {
-    const t = this.i18n.t.pluginMarketplace
     return this.getPluginNewestVersion(info)
       .then(version => this.github.downloadThenUnzipToTemp(info.repo, version, 'plugin.zip'))
-      .then(tmp => {
+      .then(tmp => this.readStagedManifest(tmp, info.id, position))
+      // Only past validation does the install touch the destination.
+      .then(({ tmp, manifest }) => {
         const dir = position === 'global'
           ? this.plugins.globalPluginsDir
           : this.plugins.vaultPluginsDir
-        const root = path.join(dir, info.id)
 
-        return Promise.resolve()
-          .then(() => fs.readTextSync(path.join(tmp, 'manifest.json')))
-          .then(text => JSON.parse(text) as PluginManifest)
-          .then(manifest => {
-            if (info.id !== manifest.id) {
-              fs.remove(tmp)
-              throw new Error(t.idNotCorrect)
-            }
-            else {
-              manifest.position = position
-              manifest.dir = root
-              this.plugins.manifests[manifest.id] = manifest
-
-              return fs.mkdir(root)
-                .then(() => fs.trash(root))
-                .then(() => fs.move(tmp, root))
-            }
+        return fs.mkdir(dir)
+          .then(() => fs.trash(path.join(dir, info.id)))
+          .then(() => fs.move(tmp, path.join(dir, info.id)))
+          .then(() => {
+            this.plugins.manifests[manifest.id] = manifest
+            return manifest
           })
       })
       .catch(error => {
+        // A staged download that never reached the move is ours to discard.
+        this.discardTemp(error)
         this.logger.error(error)
         Notice.error(error.message)
         throw error
       })
+  }
+
+  /**
+   * Read and validate a downloaded plugin's manifest, without touching anything
+   * installed. Rejects when the archive is not the plugin that was requested.
+   */
+  private readStagedManifest(tmp: string, id: string, position: PluginPosition) {
+    const t = this.i18n.t.pluginMarketplace
+
+    return Promise.resolve()
+      .then(() => fs.readTextSync(path.join(tmp, 'manifest.json')))
+      .then(text => JSON.parse(text) as PluginManifest)
+      .then(manifest => {
+        if (!manifest?.id || manifest.id !== id) {
+          // Carry the staged folder so the caller can discard it.
+          throw Object.assign(new Error(t.idNotCorrect), { tempDir: tmp })
+        }
+
+        manifest.position = position
+        manifest.dir = path.join(
+          position === 'global' ? this.plugins.globalPluginsDir : this.plugins.vaultPluginsDir,
+          id,
+        )
+        return { tmp, manifest }
+      })
+  }
+
+  /** Drop a staged download once it can no longer be installed. */
+  private discardTemp(error: unknown) {
+    const tmp = (error as { tempDir?: string })?.tempDir
+    if (tmp) fs.remove(tmp).catch(() => { })
   }
 }

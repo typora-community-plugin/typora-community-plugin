@@ -179,9 +179,9 @@ export class PluginManagerSettingTab extends SettingTab {
       .catch(() => {
         // No report here: PluginManager and the marketplace already log and show
         // every failure of an Update or Uninstall, so logging again would record
-        // the same error twice. This only repairs the drawn list — an Update
-        // uninstalls before it installs, so a failure can leave the manifest gone
-        // while its row is still on screen.
+        // the same error twice. Redraw only to drop rows whose plugin is gone —
+        // `manifests` is the source of truth, and a row drawn from it can go
+        // stale after any change that happens while the list was not redrawn.
         this.renderPluginList()
       })
       .finally(() => {

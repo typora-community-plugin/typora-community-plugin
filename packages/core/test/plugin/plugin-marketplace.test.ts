@@ -421,7 +421,9 @@ describe('PluginMarketplace.installPlugin()', () => {
       position: 'global',
       dir: '/global-plugins/test.plugin',
     })
-    expect(fs.mkdir).toHaveBeenCalledWith('/global-plugins/test.plugin')
+    // The parent directory is what must exist before the move; the plugin's own
+    // folder is trashed, not created.
+    expect(fs.mkdir).toHaveBeenCalledWith('/global-plugins')
     expect(fs.trash).toHaveBeenCalledWith('/global-plugins/test.plugin')
     expect(fs.move).toHaveBeenCalledWith('/tmp/unzipped', '/global-plugins/test.plugin')
   })
@@ -445,6 +447,40 @@ describe('PluginMarketplace.installPlugin()', () => {
     expect(fs.remove).toHaveBeenCalledWith('/tmp/unzipped')
     expect(fs.move).not.toHaveBeenCalled()
     expect(Notice.error).toHaveBeenCalledWith('id not correct')
+  })
+
+  test('touches nothing installed when the download is invalid', async () => {
+    // An existing plugin must survive a bad download untouched, so that an
+    // update can be retried instead of leaving the plugin deleted.
+    vi.mocked(fs.readTextSync).mockReturnValue(JSON.stringify({ id: 'other.plugin' }))
+    const { market } = makeInstaller()
+
+    await expect(market.installPlugin(makePlugin(), 'global')).rejects.toThrow('id not correct')
+
+    expect(fs.trash).not.toHaveBeenCalled()
+    expect(fs.move).not.toHaveBeenCalled()
+  })
+
+  test('touches nothing installed when the download itself fails', async () => {
+    const { market } = makeInstaller({
+      getReleaseInfo: vi.fn(async () => { throw new Error('no release') }),
+    })
+
+    await expect(market.installPlugin(makePlugin(), 'global')).rejects.toThrow('no release')
+
+    expect(fs.trash).not.toHaveBeenCalled()
+    expect(fs.move).not.toHaveBeenCalled()
+  })
+
+  test('records the manifest only after the new folder is in place', async () => {
+    // Registering before the move would leave a manifest pointing at a folder
+    // that does not exist yet if the move fails.
+    const { market } = makeInstaller({ })
+    vi.mocked(fs.move).mockImplementationOnce(async () => { throw new Error('EBUSY') })
+
+    await expect(market.installPlugin(makePlugin(), 'global')).rejects.toThrow('EBUSY')
+
+    expect((market as any).plugins.manifests['test.plugin']).toBeUndefined()
   })
 
   test('logs and rethrows download failures', async () => {
