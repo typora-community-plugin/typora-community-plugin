@@ -86,7 +86,7 @@ abstract class SettingTab extends View {
 | `onshow()` | Called when the settings page is shown; build or refresh the form here. |
 | `onhide()` | Called when the settings page is hidden; useful for cleanup. |
 
-> When registering a settings page, core still calls `onload()` for compatibility with the old API; new code should use `onshow()` / `onhide()` to build and clean up the UI.
+> When registering a settings page, core still calls `onload()` for compatibility with the old API, and calls `unload()` (which invokes `onunload()`) when the page is removed, for example when its plugin is disabled or uninstalled. New code should use `onshow()` / `onhide()` to build and clean up the UI.
 
 
 

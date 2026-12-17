@@ -9,6 +9,16 @@ function stubTab(name: string) {
   }
 }
 
+function lifecycleTab(name: string, events: string[]) {
+  return class extends SettingTab {
+    get name() { return name }
+    onload() { events.push('load') }
+    onunload() { events.push('unload') }
+    onshow() { events.push('show') }
+    onhide() { events.push('hide') }
+  }
+}
+
 vi.mock('src/ui/settings/tabs/file-link-setting-tab', () => ({ FileLinkSettingTab: stubTab('File & Link') }))
 vi.mock('src/ui/settings/tabs/appearance-setting-tab', () => ({ AppearanceSettingTab: stubTab('Appearance') }))
 vi.mock('src/ui/settings/tabs/hotkey-setting-tab', () => ({ HotkeySettingTab: stubTab('Hotkey') }))
@@ -276,5 +286,70 @@ describe('SettingsModal tab identity', () => {
     expect(() => modal.openTab(tab)).not.toThrow()
     expect(modal.activeTab.name).toBe('About')
     expect(item('About').getAttribute('aria-current')).toBe('page')
+  })
+})
+
+describe('SettingsModal tab lifecycle', () => {
+
+  it('unloads a removed tab, pairing the deprecated load()', () => {
+    const events: string[] = []
+    const tab = new (lifecycleTab('Lifecycle', events))()
+
+    const dispose = modal.addGroupedTab(2, tab)
+    expect(events).toEqual(['load'])
+
+    dispose()
+    expect(events).toEqual(['load', 'unload'])
+  })
+
+  it('unloads a tab only once when removed more than once', () => {
+    const events: string[] = []
+    const tab = new (lifecycleTab('Once', events))()
+    const dispose = modal.addGroupedTab(2, tab)
+
+    dispose()
+    dispose()
+    modal.removeTab(tab)
+
+    expect(events).toEqual(['load', 'unload'])
+  })
+
+  it('does not unload a tab that was never added', () => {
+    const events: string[] = []
+    const tab = new (lifecycleTab('Never', events))()
+
+    modal.removeTab(tab)
+
+    expect(events).toEqual([])
+  })
+
+  it('does not unload twice when the plugin already unloaded its tab', () => {
+    const events: string[] = []
+    const tab = new (lifecycleTab('Manual', events))()
+    const dispose = modal.addGroupedTab(2, tab)
+
+    tab.unload()
+    dispose()
+
+    expect(events).toEqual(['load', 'unload'])
+  })
+
+  it('hides, removes and unloads the open page and opens another tab', () => {
+    const events: string[] = []
+    const tab = new (lifecycleTab('Open gone', events))()
+    const dispose = modal.addGroupedTab(2, tab)
+    modal.openTab(tab)
+    events.length = 0
+
+    dispose()
+
+    expect(events).toEqual(['hide', 'unload'])
+    expect(tab.containerEl.isConnected).toBe(false)
+    expect(modal.activeTab).not.toBe(tab)
+    expect(modal.activeTab.name).toBe('File & Link')
+    expect(modal.activeTab.containerEl.isConnected).toBe(true)
+    const active = items().find(el => el.dataset.name === modal.activeTab.name)!
+    expect(active.classList.contains('active')).toBe(true)
+    expect(active.getAttribute('aria-current')).toBe('page')
   })
 })

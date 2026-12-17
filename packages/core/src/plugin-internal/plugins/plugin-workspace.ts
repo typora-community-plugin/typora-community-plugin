@@ -34,10 +34,6 @@ export class WorkspacePlugin extends InternalPlugin {
     this.addSidedockButton()
   }
 
-  onunload() {
-    this._settingTab.unload()
-  }
-
   private addSidedockButton() {
     const workspace = useService('workspace')
 

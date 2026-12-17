@@ -8,6 +8,8 @@ import { SettingContainer, type SettingItem } from "./setting-item"
 
 export abstract class SettingTab extends View {
 
+  private _loaded = false
+
   abstract get name(): string
 
   /**
@@ -33,14 +35,18 @@ export abstract class SettingTab extends View {
    * @deprecated compatible with old api (<=2.2.22)
    */
   load() {
+    if (this._loaded) return
     // @ts-expect-error
     this.onload?.()
+    this._loaded = true
   }
 
   /**
    * @deprecated compatible with old api (<=2.2.22)
    */
   unload() {
+    if (!this._loaded) return
+    this._loaded = false
     // @ts-expect-error
     this.onunload?.()
   }

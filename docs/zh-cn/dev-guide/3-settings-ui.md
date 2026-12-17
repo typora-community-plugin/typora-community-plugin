@@ -86,7 +86,7 @@ abstract class SettingTab extends View {
 | `onshow()` | 设置页显示时调用，在这里构建或刷新表单。 |
 | `onhide()` | 设置页隐藏时调用，可用于清理。 |
 
-> 注册设置页时，core 仍会调用兼容旧版 API 的 `onload()`；新代码应使用 `onshow()` / `onhide()` 构建与清理界面。
+> 注册设置页时，core 仍会调用兼容旧版 API 的 `onload()`；移除设置页时（例如插件被禁用或卸载）会调用 `unload()`（进而调用 `onunload()`）。新代码应使用 `onshow()` / `onhide()` 构建与清理界面。
 
 
 

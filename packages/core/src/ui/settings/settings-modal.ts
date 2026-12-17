@@ -320,9 +320,34 @@ export class SettingsModal extends Component {
   }
 
   removeTab(tab: SettingTab) {
-    this.navItems.get(tab)?.remove()
+    const item = this.navItems.get(tab)
+    if (!item) return
+
+    item.remove()
     this.navItems.delete(tab)
     this.tabs = this.tabs.filter(t => t !== tab)
+
+    const wasActive = this.activeTab === tab
+    if (wasActive) {
+      tab.containerEl.remove()
+      tab.hide()
+    }
+
+    // Pair with the deprecated `tab.load()` in `addGroupedTab`.
+    tab.unload()
+
+    if (wasActive) {
+      const next = this.tabs[0]
+      if (next) {
+        this.activeTab = next
+        const nextItem = this.navItems.get(next)
+        nextItem?.classList.add('active')
+        nextItem?.setAttribute('aria-current', 'page')
+        this.main.append(next.containerEl)
+        next.show()
+      }
+    }
+
     if (this.filterInput?.value) {
       this.applyFilter()
     }
