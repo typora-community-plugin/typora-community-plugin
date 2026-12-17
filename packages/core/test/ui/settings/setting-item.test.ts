@@ -1,5 +1,6 @@
 import 'src/setup-test-env'
 import { registerService, useService } from 'src/common/service'
+import type { RemovableTagOptions } from 'src/index'
 import { SettingContainer, SettingItem } from 'src/ui/settings/setting-item'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -229,7 +230,8 @@ describe('SettingItem builders', () => {
     const setting = create()
     const onClose = vi.fn()
 
-    setting.addRemovableTag({ text: 'alpha', onClose })
+    const options: RemovableTagOptions = { text: 'alpha', onClose }
+    setting.addRemovableTag(options)
     const removable = setting.controls.querySelector('.typ-tag.removable')!
     ;(removable.querySelector('.typ-close') as HTMLElement).click()
 

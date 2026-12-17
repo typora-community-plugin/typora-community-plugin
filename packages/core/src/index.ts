@@ -36,6 +36,7 @@ export type { WorkspaceParent } from './ui/layout/workspace-parent'
 export { WorkspaceView } from './ui/layout/workspace-view'
 /** @deprecated */
 export { WorkspaceRibbon } from './ui/ribbon/workspace-ribbon'
+export type { RemovableTagOptions } from './ui/settings/setting-item'
 export { SettingItem } from './ui/settings/setting-item'
 export { SettingTab } from './ui/settings/setting-tab'
 /** @deprecated */

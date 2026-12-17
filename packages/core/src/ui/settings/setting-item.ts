@@ -57,7 +57,7 @@ function labelControls(setting: SettingItem) {
   })
 }
 
-type RemovableTagOptions = {
+export type RemovableTagOptions = {
   text: string
   onClose?: () => void
   /** Accessible name and tooltip of the close button. Defaults to a localized "Remove {text}". */
