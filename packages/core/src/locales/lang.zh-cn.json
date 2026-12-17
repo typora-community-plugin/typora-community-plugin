@@ -57,7 +57,7 @@
     "installSuccessful": "插件 \"{name}\" 安装成功。"
   },
   "settingItem": {
-    "removeTag": "删除 {0}"
+    "removeTag": "删除 {text}"
   },
   "settingModal": {
     "commandOpen": "打开插件配置对话框",
@@ -105,7 +105,7 @@
       "coreCommands": "核心命令",
       "pluginCommands": "插件命令",
       "addHotkey": "添加快捷键",
-      "removeHotkey": "删除快捷键 {0}",
+      "removeHotkey": "删除快捷键 {text}",
       "waitHotkey": "请按下快捷键..."
     },
     "internalPlugins": {

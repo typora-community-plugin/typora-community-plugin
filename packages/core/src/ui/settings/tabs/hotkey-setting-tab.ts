@@ -118,7 +118,7 @@ export class HotkeySettingTab extends SettingTab {
 
     setting.addRemovableTag({
       text: hotkey,
-      label: format(this.i18n.t.settingTabs.hotkey.removeHotkey, [hotkey]),
+      label: format(this.i18n.t.settingTabs.hotkey.removeHotkey, { text: hotkey }),
       onClose: () => {
         this.commands.setCommandHotkey(id, null)
         this.addCreateHotkeyButton(setting, id)

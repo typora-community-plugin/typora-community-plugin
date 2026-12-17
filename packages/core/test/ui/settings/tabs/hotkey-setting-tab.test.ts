@@ -10,7 +10,7 @@ const t = {
   coreCommands: 'Core commands',
   pluginCommands: 'Plugin commands',
   addHotkey: 'Add hotkey',
-  removeHotkey: 'Remove hotkey {0}',
+  removeHotkey: 'Remove hotkey {text}',
   waitHotkey: 'Press hotkey...',
 }
 

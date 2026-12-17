@@ -214,6 +214,17 @@ describe('SettingItem builders', () => {
     expect(close.title).toBe('Remove alpha')
   })
 
+  it('addRemovableTag trims the text for both the tag and its fallback name', () => {
+    const setting = create()
+
+    setting.addRemovableTag('  alpha  ')
+
+    const tag = setting.controls.querySelector('.typ-tag.removable')!
+    const close = tag.querySelector('.typ-close')!
+    expect(tag.firstChild!.textContent).toBe('alpha ')
+    expect(close.getAttribute('aria-label')).toBe('Remove alpha')
+  })
+
   it('addRemovableTag with options removes the tag and calls onClose', () => {
     const setting = create()
     const onClose = vi.fn()
@@ -276,7 +287,7 @@ describe('SettingItem builders', () => {
 
     registerService('i18n', () => ({
       ...original,
-      t: { ...original.t, settingItem: { removeTag: '{0} entfernen' } },
+      t: { ...original.t, settingItem: { removeTag: '{text} entfernen' } },
     }) as any)
     try {
       setting.addRemovableTag('alpha')

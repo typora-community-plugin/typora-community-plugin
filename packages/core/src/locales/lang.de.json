@@ -57,7 +57,7 @@
     "installSuccessful": "Das Plugin \"{name}\" wurde erfolgreich installiert."
   },
   "settingItem": {
-    "removeTag": "{0} entfernen"
+    "removeTag": "{text} entfernen"
   },
   "settingModal": {
     "commandOpen": "Plugin-Einstellungen öffnen",
@@ -105,7 +105,7 @@
       "coreCommands": "Core-Befehle",
       "pluginCommands": "Plugin-Befehle",
       "addHotkey": "Tastenkürzel hinzufügen",
-      "removeHotkey": "Tastenkürzel {0} entfernen",
+      "removeHotkey": "Tastenkürzel {text} entfernen",
       "waitHotkey": "Tastenkürzel drücken..."
     },
     "internalPlugins": {

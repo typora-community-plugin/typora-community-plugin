@@ -57,7 +57,7 @@
     "installSuccessful": "The plugin \"{name}\" has been installed successfully."
   },
   "settingItem": {
-    "removeTag": "Remove {0}"
+    "removeTag": "Remove {text}"
   },
   "settingModal": {
     "commandOpen": "Open Plugin Settings Modal",
@@ -105,7 +105,7 @@
       "coreCommands": "Core commands",
       "pluginCommands": "Plugin commands",
       "addHotkey": "Add hotkey",
-      "removeHotkey": "Remove hotkey {0}",
+      "removeHotkey": "Remove hotkey {text}",
       "waitHotkey": "Press hotkey..."
     },
     "internalPlugins": {
