@@ -196,6 +196,28 @@ describe('PluginManagerSettingTab repeated clicks', () => {
 
     expect(row(tab)).toBeNull()
   })
+
+  it('unlocks the row once a hung Update times out', async () => {
+    // The real updatePlugin races its network calls against a timeout, so a hung
+    // request settles as a rejection instead of keeping the plugin busy forever.
+    plugins.updatePlugin.mockImplementationOnce(() =>
+      new Promise((_, reject) => {
+        setTimeout(() => reject(new Error('update timed out')), 30_000)
+      })
+    )
+    const tab = createTab()
+
+    press(button(tab, 'Update'))
+    expect(button(tab, 'Update').disabled).toBe(true)
+
+    vi.advanceTimersByTime(30_000)
+    await settle()
+
+    // The busy state is released, so Update can be retried.
+    expect(button(tab, 'Update').disabled).toBe(false)
+    expect(button(tab, 'Uninstall').disabled).toBe(false)
+    expect(row(tab)!.hasAttribute('aria-busy')).toBe(false)
+  })
 })
 
 

@@ -4,12 +4,19 @@ import fs from 'src/io/fs/filesystem'
 import { isCommandCancelled } from 'src/io/shell'
 import path from 'src/path'
 import { Notice } from 'src/ui/components/notice'
-import { debounced, format } from 'src/utils'
+import { debounced, format, TimeoutError, withTimeout } from 'src/utils'
 import * as versions from 'src/utils/versions'
 import { bridge, File, JSBridge } from 'typora'
 import type { Plugin } from "./plugin"
 import type { PluginManifest, PluginPosition } from "./plugin-manifest"
 import type { PluginMarketplace } from './plugin-marketplace'
+
+
+/** Budget for the GitHub release lookup that decides whether an update exists. */
+const VERSION_CHECK_TIMEOUT_MS = 30_000
+
+/** Budget for downloading and unzipping the update package. */
+const INSTALL_TIMEOUT_MS = 60_000
 
 
 export class PluginManager {
@@ -236,7 +243,19 @@ export class PluginManager {
     const info = marketplace.getPlugin(id)
     if (!manifest || !info) return
 
-    const version = await marketplace.getPluginNewestVersion(info)
+    // A hung network call would otherwise keep the plugin busy forever: the
+    // settings tab releases its busy state only when this promise settles.
+    // Racing a timeout keeps Update retryable instead of locking the row, and
+    // reports here because neither `getPluginNewestVersion` nor the tab does.
+    const version = await withTimeout(
+      marketplace.getPluginNewestVersion(info),
+      VERSION_CHECK_TIMEOUT_MS,
+      t.updateTimeout
+    ).catch(error => {
+      this.logger.error(error)
+      Notice.error(error.message)
+      throw error
+    })
 
     if (versions.compare(manifest.version, version) >= 0) {
       Notice.info(format(t.upToDate, manifest))
@@ -247,7 +266,21 @@ export class PluginManager {
 
     await this.uninstallPlugin(id)
 
-    return marketplace.installPlugin(info, manifest.position!)
+    // The download is usually slower than the version check, so it gets a
+    // longer budget. `installPlugin` reports its own failures, but not one
+    // raised by the race around it.
+    return withTimeout(
+      marketplace.installPlugin(info, manifest.position!),
+      INSTALL_TIMEOUT_MS,
+      t.updateTimeout
+    )
+      .catch(error => {
+        if (error instanceof TimeoutError) {
+          this.logger.error(error)
+          Notice.error(error.message)
+        }
+        throw error
+      })
       .then(() => isEnabled ? this.enablePlugin(id) : undefined)
       .then(() => { Notice.success(format(t.updateSuccessful, manifest)) })
   }

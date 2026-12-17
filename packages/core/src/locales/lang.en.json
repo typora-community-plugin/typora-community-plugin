@@ -49,7 +49,8 @@
     "needNewerCoreVersion": "Plugin \"{name}\" requires a newer version of Typora Community Plugin. Please check for updates.",
     "upToDate": "Plugin \"{name}\" is up to date.",
     "updateSuccessful": "The plugin \"{name}\" has been updated successfully.",
-    "folderNotFound": "The folder of plugin \"{name}\" was not found."
+    "folderNotFound": "The folder of plugin \"{name}\" was not found.",
+    "updateTimeout": "Checking for updates timed out. Please try again later."
   },
   "pluginMarketplace": {
     "idNotCorrect": "Downloaded plugin \"{name}\" id is not equal to user install plugin id.",

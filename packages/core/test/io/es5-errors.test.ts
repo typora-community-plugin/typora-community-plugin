@@ -29,6 +29,7 @@ describe('custom errors compiled to ES5', () => {
     ['io/helper/protocol.ts', 'HelperOpError', ['io_error', 'EACCES'], { code: 'io_error', message: 'EACCES' }],
     ['io/helper/protocol.ts', 'HelperUnavailableError', [], { message: 'Helper is unavailable.' }],
     ['io/shell.ts', 'CommandCancelledError', [], { cancelled: true, message: 'Command cancelled.' }],
+    ['utils/function/timeout.ts', 'TimeoutError', ['update timed out'], { message: 'update timed out' }],
   ])('%s: %s keeps its prototype', (file, name, args, props) => {
     const ErrorClass = loadAsES5(file)[name]
     const error = new ErrorClass(...args)

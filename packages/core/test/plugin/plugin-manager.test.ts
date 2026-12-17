@@ -181,6 +181,7 @@ describe('PluginManager manifests and lifecycle', () => {
           upToDate: '{name} is up to date',
           updateSuccessful: '{name} updated',
           folderNotFound: 'no folder for {name}',
+          updateTimeout: 'update timed out',
         },
       },
     }
@@ -459,6 +460,47 @@ describe('PluginManager manifests and lifecycle', () => {
     expect(installPlugin).toHaveBeenCalledWith(expect.objectContaining({ id: ID }), 'vault')
     expect(enable).toHaveBeenCalledWith(ID)
     expect(Notice.success).toHaveBeenCalledWith('Test Plugin updated')
+  })
+
+  test('updatePlugin rejects when the version check hangs past the timeout', async () => {
+    const manager = createManager()
+    manager.manifests[ID] = manifest({ version: '1.0.0' })
+    // A network call that never settles, as a hung request would.
+    manager.marketplace = {
+      getPlugin: vi.fn(() => ({ id: ID, repo: 'a/b' })),
+      getPluginNewestVersion: vi.fn(() => new Promise(() => { })),
+      installPlugin: vi.fn(),
+    } as any
+
+    const update = manager.updatePlugin(ID)
+    vi.advanceTimersByTime(30_000)
+
+    await expect(update).rejects.toThrow('update timed out')
+
+    // Nothing was uninstalled, so the plugin stays installed and retryable.
+    expect(fs.remove).not.toHaveBeenCalled()
+    expect(manager.manifests[ID]).toBeDefined()
+    // The timeout is reported here, since no other layer knows about it.
+    expect(Notice.error).toHaveBeenCalledWith('update timed out')
+  })
+
+  test('updatePlugin rejects when the install hangs past the timeout', async () => {
+    const manager = createManager()
+    manager.manifests[ID] = manifest({ version: '1.0.0' })
+    manager.enabledPlugins[ID] = true
+    vi.spyOn(manager, 'uninstallPlugin').mockResolvedValue(undefined as any)
+    manager.marketplace = {
+      getPlugin: vi.fn(() => ({ id: ID, repo: 'a/b' })),
+      getPluginNewestVersion: vi.fn(async () => '2.0.0'),
+      installPlugin: vi.fn(() => new Promise(() => { })),
+    } as any
+
+    const update = manager.updatePlugin(ID)
+    vi.advanceTimersByTime(60_000)
+
+    await expect(update).rejects.toThrow('update timed out')
+    // The success Notice must not fire for an install that never finished.
+    expect(Notice.success).not.toHaveBeenCalled()
   })
 
   test('uninstallPlugin removes files and forgets the plugin', async () => {

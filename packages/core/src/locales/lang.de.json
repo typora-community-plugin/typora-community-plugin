@@ -49,7 +49,8 @@
     "needNewerCoreVersion": "Plugin \"{name}\" benötigt eine höhere Version des Typora Community Plugin. Bitte auf Updates prüfen.",
     "upToDate": "Plugin \"{name}\" ist auf dem neuesten Stand.",
     "updateSuccessful": "Das Plugin \"{name}\" wurde erfolgreich aktualisiert.",
-    "folderNotFound": "Der Ordner des Plugins \"{name}\" wurde nicht gefunden."
+    "folderNotFound": "Der Ordner des Plugins \"{name}\" wurde nicht gefunden.",
+    "updateTimeout": "Die Update-Prüfung hat das Zeitlimit überschritten. Bitte später erneut versuchen."
   },
   "pluginMarketplace": {
     "idNotCorrect": "Die ID des heruntergeladenen Plugins \"{name}\" stimmt nicht mit der vom Benutzer installierten ID überein.",
