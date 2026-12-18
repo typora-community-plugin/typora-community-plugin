@@ -27,6 +27,9 @@ export class PluginManagerSettingTab extends SettingTab {
   /** The search box, kept so a redraw can re-apply the current filter. */
   private searchInput?: HTMLInputElement
 
+  /** Current row per plugin id, rebuilt by `renderPluginList()`. */
+  private pluginRowsById = new Map<string, HTMLElement>()
+
   /**
    * Announces operation progress to assistive technology. `aria-busy` on a row
    * is silent, and a spinner only changes an icon, so neither tells a screen
@@ -149,6 +152,7 @@ export class PluginManagerSettingTab extends SettingTab {
   }
 
   private cleanPluginList() {
+    this.pluginRowsById.clear()
     this.containerEl.querySelectorAll('.typ-plugin-item')
       .forEach(el => el.remove())
   }
@@ -202,8 +206,8 @@ export class PluginManagerSettingTab extends SettingTab {
 
   /** The rows currently drawn for a plugin. */
   private pluginRows(id: string) {
-    return Array.from(this.containerEl.querySelectorAll<HTMLElement>('.typ-plugin-item'))
-      .filter(row => row.dataset.id === id)
+    const row = this.pluginRowsById.get(id)
+    return row?.isConnected ? [row] : []
   }
 
   /** Shows a plugin's busy state on its row, as the row is currently drawn. */
@@ -239,6 +243,7 @@ export class PluginManagerSettingTab extends SettingTab {
 
       setting.containerEl.classList.add('typ-plugin-item')
       setting.containerEl.dataset.id = manifest.id
+      this.pluginRowsById.set(manifest.id, setting.containerEl)
 
       setting.addName(manifest.name || manifest.id)
 
