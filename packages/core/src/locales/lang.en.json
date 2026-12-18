@@ -54,6 +54,7 @@
   },
   "pluginMarketplace": {
     "idNotCorrect": "Downloaded plugin \"{name}\" id is not equal to user install plugin id.",
+    "invalidInfo": "Invalid plugin information from the marketplace.",
     "installSuccessful": "The plugin \"{name}\" has been installed successfully."
   },
   "settingItem": {

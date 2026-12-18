@@ -54,6 +54,7 @@
   },
   "pluginMarketplace": {
     "idNotCorrect": "Die ID des heruntergeladenen Plugins \"{name}\" stimmt nicht mit der vom Benutzer installierten ID überein.",
+    "invalidInfo": "Ungültige Plugin-Informationen aus dem Marketplace.",
     "installSuccessful": "Das Plugin \"{name}\" wurde erfolgreich installiert."
   },
   "settingItem": {

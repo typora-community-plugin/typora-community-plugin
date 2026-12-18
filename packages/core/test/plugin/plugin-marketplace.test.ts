@@ -45,7 +45,7 @@ function makeMarketplace(
   const gh = typeof github === 'function' ? { getJSON: github } : github
   return new PluginMarketplace(
     logger,
-    { locale, t: { pluginMarketplace: { idNotCorrect: 'id not correct' } } } as any,
+    { locale, t: { pluginMarketplace: { idNotCorrect: 'id not correct', invalidInfo: 'invalid plugin info' } } } as any,
     gh as any,
     { manifests, ...plugins } as any,
   )
@@ -430,6 +430,69 @@ describe('PluginMarketplace.installPlugin()', () => {
     })
     return { github, market }
   }
+
+  test.each([
+    '../evil',
+    '..',
+    '.',
+    'a/b',
+    'a\\b',
+    'C:evil',
+    'trailing.',
+    'a..b',
+    '',
+    'a b',
+  ])('rejects unsafe plugin id %j before downloading or touching disk', async (id) => {
+    const { github, market } = makeInstaller()
+
+    await expect(market.installPlugin(makePlugin({ id }), 'global'))
+      .rejects.toThrow('invalid plugin info')
+
+    expect(github.getReleaseInfo).not.toHaveBeenCalled()
+    expect(github.downloadThenUnzipToTemp).not.toHaveBeenCalled()
+    expect(fs.mkdir).not.toHaveBeenCalled()
+    expect(fs.move).not.toHaveBeenCalled()
+    expect(fs.remove).not.toHaveBeenCalled()
+    expect(Notice.error).toHaveBeenCalledWith('invalid plugin info')
+  })
+
+  test.each([
+    'https://evil.com/x',
+    '../repo',
+    'owner/repo/extra',
+    'owner/..',
+    'owner/trailing.',
+    'owner/repo name',
+    '',
+  ])('rejects unsafe plugin repo %j before network or disk access', async (repo) => {
+    const { github, market } = makeInstaller()
+
+    await expect(market.installPlugin(makePlugin({ repo }), 'global'))
+      .rejects.toThrow('invalid plugin info')
+
+    expect(github.getReleaseInfo).not.toHaveBeenCalled()
+    expect(github.downloadThenUnzipToTemp).not.toHaveBeenCalled()
+    expect(fs.mkdir).not.toHaveBeenCalled()
+    expect(fs.move).not.toHaveBeenCalled()
+    expect(Notice.error).toHaveBeenCalledWith('invalid plugin info')
+  })
+
+  test.each(['../2.0.0', '2.0.0/extra', '2..0', '2 0', ''])(
+    'rejects unsafe plugin version %j before downloading or touching disk',
+    async (version) => {
+      const { github, market } = makeInstaller({
+        getReleaseInfo: vi.fn(async () => ({ tag_name: version })),
+      })
+
+      await expect(market.installPlugin(makePlugin(), 'global'))
+        .rejects.toThrow('invalid plugin info')
+
+      expect(github.downloadThenUnzipToTemp).not.toHaveBeenCalled()
+      expect(fs.mkdir).not.toHaveBeenCalled()
+      expect(fs.move).not.toHaveBeenCalled()
+      expect(Notice.error).toHaveBeenCalledWith('invalid plugin info')
+    },
+  )
 
   test('installs a global plugin into the global plugins directory', async () => {
     const { github, market } = makeInstaller()

@@ -199,9 +199,21 @@ export class PluginMarketplace extends Events<{ 'stats:loaded'(): void }> {
 
   private _installPlugin(info: PluginMarketInfo, position: PluginPosition): Promise<PluginManifest> {
     let stagedDir: string | undefined
+    const t = this.i18n.t.pluginMarketplace
 
-    return this.getPluginNewestVersion(info)
-      .then(version => this.github.downloadThenUnzipToTemp(info.repo, version, 'plugin.zip'))
+    return Promise.resolve()
+      .then(() => {
+        if (!isValidPluginId(info.id) || !isValidPluginRepo(info.repo)) {
+          throw new Error(t.invalidInfo)
+        }
+        return this.getPluginNewestVersion(info)
+      })
+      .then(version => {
+        if (!isValidPluginVersion(version)) {
+          throw new Error(t.invalidInfo)
+        }
+        return this.github.downloadThenUnzipToTemp(info.repo, version, 'plugin.zip')
+      })
       .then(tmp => {
         stagedDir = tmp
         return this.readStagedManifest(tmp, info.id, position)
@@ -213,6 +225,9 @@ export class PluginMarketplace extends Events<{ 'stats:loaded'(): void }> {
           : this.plugins.vaultPluginsDir
         const dest = path.join(dir, info.id)
         const backup = path.join(dir, `${info.id}.backup-${Date.now()}`)
+        if (!isPathInside(dir, dest) || !isPathInside(dir, backup)) {
+          throw new Error(t.invalidInfo)
+        }
         let backedUp = false
 
         await fs.mkdir(dir)
@@ -295,4 +310,35 @@ export class PluginMarketplace extends Events<{ 'stats:loaded'(): void }> {
 /** Name of a temporary backup left behind by a plugin replacement. */
 export function isPluginBackupDir(dirname: string) {
   return /\.backup-\d+$/.test(dirname)
+}
+
+const PLUGIN_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
+const PLUGIN_REPO_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*\/[A-Za-z0-9][A-Za-z0-9._-]*$/
+const PLUGIN_VERSION_RE = /^[0-9A-Za-z][0-9A-Za-z.+_-]*$/
+
+function isValidPluginId(id: string) {
+  return typeof id === 'string'
+    && PLUGIN_ID_RE.test(id)
+    && !id.includes('..')
+    && !id.endsWith('.')
+}
+
+function isValidPluginRepo(repo: string) {
+  return typeof repo === 'string'
+    && PLUGIN_REPO_RE.test(repo)
+    && repo.split('/').every(part => !part.includes('..') && !part.endsWith('.'))
+}
+
+function isValidPluginVersion(version: string) {
+  return typeof version === 'string'
+    && PLUGIN_VERSION_RE.test(version)
+    && !version.includes('..')
+}
+
+function isPathInside(parent: string, child: string) {
+  const rel = path.relative(parent, child)
+  return !!rel
+    && rel !== '..'
+    && !rel.startsWith(`..${path.sep}`)
+    && !path.isAbsolute(rel)
 }
