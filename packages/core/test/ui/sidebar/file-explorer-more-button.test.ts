@@ -187,7 +187,11 @@ describe('FileExplorerMoreButton', () => {
 
     onChange?.('showFileExplorerMoreButton', true)
     hover(title)
-    expect(document.querySelector('.typ-file-explorer-more')).not.toBeNull()
+    const button = document.querySelector<HTMLButtonElement>('.typ-file-explorer-more')!
+    expect(button).not.toBeNull()
+    // The menu is created only when the button is first clicked.
+    expect(document.querySelector('.typ-menu')).toBeNull()
+    button.click()
     expect(document.querySelector('.typ-menu')).not.toBeNull()
 
     onChange?.('showFileExplorerMoreButton', false)

@@ -87,6 +87,8 @@ export class FileExplorerMoreButton extends Component {
   private _button: HTMLButtonElement | null = null
   private _menu: StandaloneContextMenu | null = null
   private _node: HTMLElement | null = null
+  private _scrollFrame = 0
+  private workspace = useService('workspace') as Workspace
 
   constructor(
     private containerEl: HTMLElement,
@@ -98,9 +100,7 @@ export class FileExplorerMoreButton extends Component {
   }
 
   onload() {
-    this._menu = new StandaloneContextMenu()
-
-    const label = this.i18n.t.sidebar?.fileExplorer?.more ?? 'More'
+    const label = this.i18n.t.sidebar.fileExplorer.more
     const button = document.createElement('button')
     button.type = 'button'
     button.className = 'typ-file-explorer-more'
@@ -119,11 +119,14 @@ export class FileExplorerMoreButton extends Component {
 
     this.registerDomEvent(this.containerEl, 'mouseover', this.onMouseOver)
     this.registerDomEvent(this.containerEl, 'mouseleave', this.onMouseLeave)
-    this.registerDomEvent(this.containerEl, 'mouseout', this.onMouseOut)
     this.registerDomEvent(this.containerEl, 'scroll', this.onContainerScroll, { capture: true, passive: true })
   }
 
   onunload() {
+    if (this._scrollFrame) {
+      cancelAnimationFrame(this._scrollFrame)
+      this._scrollFrame = 0
+    }
     this._menu?.close()
     this._menu?.containerEl.remove()
     this._menu = null
@@ -148,20 +151,18 @@ export class FileExplorerMoreButton extends Component {
     this.hideButton()
   }
 
-  private onMouseOut = (event: MouseEvent) => {
-    const related = event.relatedTarget as Node | null
-    if (related && this.containerEl.contains(related)) return
-    if (this.isButtonRelated(related)) return
-    this.hideButton()
-  }
-
   private onContainerScroll = () => {
-    if (!this._node) return
-    if (!this._node.isConnected) {
-      this.hideButton()
-      return
-    }
-    this.positionButton(this._node)
+    if (!this._node || this._scrollFrame) return
+    this._scrollFrame = requestAnimationFrame(() => {
+      this._scrollFrame = 0
+      const node = this._node
+      if (!node) return
+      if (!node.isConnected) {
+        this.hideButton()
+        return
+      }
+      this.positionButton(node)
+    })
   }
 
   private isButtonRelated(target: Node | null) {
@@ -192,6 +193,7 @@ export class FileExplorerMoreButton extends Component {
   }
 
   private hideButton() {
+    if (!this._node) return
     this._button?.remove()
     this._node = null
   }
@@ -218,16 +220,19 @@ export class FileExplorerMoreButton extends Component {
 
     const node = this._node
     const button = this._button
-    const menu = this._menu
-    if (!node || !button || !menu) return
+    if (!node || !button) return
 
     const path = node.getAttribute('data-path') ?? this.vault.path
     const kind = fileMenuKindOf(node)
-    const workspace = useService('workspace') as Workspace
+    let menu = this._menu
+    if (!menu) {
+      menu = new StandaloneContextMenu()
+      this._menu = menu
+    }
     menu.empty()
-    workspace.emit('file-menu', { menu: menu as unknown as InternalContextMenu, path, kind })
+    this.workspace.emit('file-menu', { menu: menu as unknown as InternalContextMenu, path, kind })
     if (menu.containerEl.children.length === 0) {
-      const label = this.i18n.t.sidebar?.fileExplorer?.emptyMenu ?? '(Empty)'
+      const label = this.i18n.t.sidebar.fileExplorer.emptyMenu
       menu.addItem(item => item.setTitle(label))
     }
 
