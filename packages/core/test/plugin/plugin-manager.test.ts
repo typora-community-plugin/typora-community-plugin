@@ -478,8 +478,6 @@ describe('PluginManager manifests and lifecycle', () => {
       expect.objectContaining({ id: ID }),
       'vault',
     )
-    // The install replaces the folder itself, so uninstalling first would only
-    // delete the plugin before the download is known to be good.
     expect(uninstall).not.toHaveBeenCalled()
     expect(unload).toHaveBeenCalledWith(ID)
     expect(enable).toHaveBeenCalledWith(ID)
@@ -550,8 +548,6 @@ describe('PluginManager manifests and lifecycle', () => {
   })
 
   test('updatePlugin leaves the installed plugin intact when the install fails', async () => {
-    // The old folder is only replaced once the download validates, so a failed
-    // update leaves a working plugin rather than a deleted one.
     const manager = createManager()
     const original = manifest({ version: '1.0.0', position: 'vault' })
     manager.manifests[ID] = original
@@ -579,7 +575,6 @@ describe('PluginManager manifests and lifecycle', () => {
   test('updatePlugin rejects when the version check hangs past the timeout', async () => {
     const manager = createManager()
     manager.manifests[ID] = manifest({ version: '1.0.0' })
-    // A network call that never settles, as a hung request would.
     manager.marketplace = {
       getPlugin: vi.fn(() => ({ id: ID, repo: 'a/b' })),
       getPluginNewestVersion: vi.fn(() => new Promise(() => { })),
@@ -615,10 +610,8 @@ describe('PluginManager manifests and lifecycle', () => {
 
     await expect(update).rejects.toThrow('update timed out')
     expect(installPlugin).toHaveBeenCalledWith(expect.objectContaining({ id: ID }), 'global')
-    // The success Notice must not fire for an install that never finished.
     expect(Notice.success).not.toHaveBeenCalled()
     expect(Notice.error).toHaveBeenCalledTimes(1)
-    // A hung download never replaced the folder, so the plugin is untouched.
     expect(fs.remove).not.toHaveBeenCalled()
     expect(manager.manifests[ID]).toBeDefined()
   })
@@ -720,7 +713,6 @@ describe('PluginManager manifests and lifecycle', () => {
     expect((manager as any).logger.error).not.toHaveBeenCalled()
     expect((manager as any).logger.warn).toHaveBeenCalledWith('Removing the plugin folder was cancelled: /plugins/test')
 
-    // Still installed, so Uninstall can be retried.
     expect(manager.manifests[ID]).toBeDefined()
     expect(manager.enabledPlugins[ID]).toBe(true)
     expect(manager.instances[ID]).toBeDefined()

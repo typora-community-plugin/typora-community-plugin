@@ -83,8 +83,6 @@ export class PluginMarketplace extends Events<{ 'stats:loaded'(): void }> {
       try {
         const list = await this.github.getJSON<PluginMarketInfo[]>(repo, branch, fileName);
         if (Array.isArray(list) && list.length > 0) {
-          // The JSON is remote and untyped at runtime, so keep only values the
-          // UI can map to a known platform.
           this.pluginList = list.map(info => ({
             ...info,
             platforms: knownPlatforms(info.platforms),
@@ -217,7 +215,6 @@ export class PluginMarketplace extends Events<{ 'stats:loaded'(): void }> {
         stagedDir = tmp
         return this.readStagedManifest(tmp, info.id, position)
       })
-      // Only past validation does the install touch the destination.
       .then(async manifest => {
         const dir = position === 'global'
           ? this.plugins.globalPluginsDir
@@ -256,7 +253,6 @@ export class PluginMarketplace extends Events<{ 'stats:loaded'(): void }> {
         return manifest
       })
       .catch(async error => {
-        // A staged download that never reached the move is ours to discard.
         if (stagedDir) await this.discardTemp(stagedDir)
         this.logger.error(error)
         Notice.error(error.message)

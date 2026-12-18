@@ -194,8 +194,6 @@ describe('PluginManagerSettingTab repeated clicks', () => {
   })
 
   it('does not log a failed operation again, since PluginManager already did', async () => {
-    // The tab has no logger of its own: every rejection path is reported by
-    // PluginManager or the marketplace, so logging here would record it twice.
     const logError = vi.spyOn(console, 'error').mockImplementation(() => { })
     plugins.uninstallPlugin.mockImplementationOnce(() => Promise.reject(new Error('disk busy')))
     const tab = createTab()
@@ -234,8 +232,6 @@ describe('PluginManagerSettingTab repeated clicks', () => {
   })
 
   it('keeps the row after a failed Update, so the plugin can be retried', async () => {
-    // The real updatePlugin replaces the folder only once its download is valid,
-    // so a failed update leaves the plugin installed and its row in place.
     plugins.updatePlugin.mockImplementationOnce(() => Promise.reject(new Error('EBUSY')))
     const tab = createTab()
 
@@ -247,7 +243,6 @@ describe('PluginManagerSettingTab repeated clicks', () => {
   })
 
   it('drops a row whose plugin is gone from `manifests`', async () => {
-    // A redraw follows `manifests`, so a row can never outlive its manifest.
     plugins.updatePlugin.mockImplementationOnce((id: string) => {
       delete plugins.manifests[id]
       return Promise.reject(new Error('EBUSY'))
@@ -261,8 +256,6 @@ describe('PluginManagerSettingTab repeated clicks', () => {
   })
 
   it('unlocks the row once a hung Update times out', async () => {
-    // The real updatePlugin races its network calls against a timeout, so a hung
-    // request settles as a rejection instead of keeping the plugin busy forever.
     plugins.updatePlugin.mockImplementationOnce(() =>
       new Promise((_, reject) => {
         setTimeout(() => reject(new Error('update timed out')), 30_000)
@@ -276,7 +269,6 @@ describe('PluginManagerSettingTab repeated clicks', () => {
     vi.advanceTimersByTime(30_000)
     await settle()
 
-    // The busy state is released, so Update can be retried.
     expect(button(tab, 'Update').disabled).toBe(false)
     expect(button(tab, 'Uninstall').disabled).toBe(false)
     expect(row(tab)!.hasAttribute('aria-busy')).toBe(false)
@@ -400,7 +392,6 @@ describe('PluginManagerSettingTab search filter across redraws', () => {
     press(button(tab, 'Update'))
     await settle()
 
-    // The redraw runs without an explicit query, so the filter still applies.
     expect(search(tab).value).toBe('acme')
     expect(row(tab, 'beta')).toBeNull()
   })
@@ -486,8 +477,6 @@ describe('PluginManagerSettingTab accessible status', () => {
     press(button(tab, 'Uninstall'))
     await settle()
 
-    // PluginManager reports the error itself; the live region moves off the
-    // in-progress text and does not claim success.
     expect(status(tab).textContent).toBe('Failed to uninstall Acme.')
   })
 
@@ -549,7 +538,6 @@ describe('PluginManagerSettingTab marketplace load redraw', () => {
   })
 
   it('draws every plugin once the load lands with no filter typed', async () => {
-    // The common path: the tab opens, the list loads, and nothing was filtered.
     let resolveLoad!: () => void
     plugins.marketplace.loadCommunityPlugins = vi.fn(
       () => new Promise<void>(resolve => { resolveLoad = resolve })

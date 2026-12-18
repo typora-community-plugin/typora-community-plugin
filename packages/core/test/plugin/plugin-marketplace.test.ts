@@ -606,8 +606,6 @@ describe('PluginMarketplace.installPlugin()', () => {
   })
 
   test('touches nothing installed when the download is invalid', async () => {
-    // An existing plugin must survive a bad download untouched, so that an
-    // update can be retried instead of leaving the plugin deleted.
     vi.mocked(fs.readTextSync).mockReturnValue(JSON.stringify({ id: 'other.plugin' }))
     const { market } = makeInstaller()
 
@@ -637,8 +635,6 @@ describe('PluginMarketplace.installPlugin()', () => {
     await expect(market.installPlugin(makePlugin(), 'global')).rejects.toThrow('EBUSY')
 
     expect((market as any).plugins.manifests['test.plugin']).toBeUndefined()
-    // A fresh install has no old folder to restore, so the staging folder is
-    // not moved back over anything.
     expect(fs.move).toHaveBeenCalledTimes(1)
     expect(fs.remove).toHaveBeenCalledWith('/tmp/unzipped')
   })
@@ -702,7 +698,6 @@ describe('PluginMarketplace.installPlugin()', () => {
       dir: '/global-plugins/test.plugin',
     })
 
-    // Once the in-flight install settles, a later install starts fresh.
     await market.installPlugin(makePlugin(), 'global')
     expect(download).toHaveBeenCalledTimes(2)
     expect(fs.move).toHaveBeenCalledWith('/tmp/again', '/global-plugins/test.plugin')

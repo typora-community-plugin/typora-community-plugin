@@ -241,10 +241,8 @@ export class PluginManager {
     const info = marketplace.getPlugin(id)
     if (!manifest || !info) return
 
-    // A hung network call would otherwise keep the plugin busy forever: the
-    // settings tab releases its busy state only when this promise settles.
-    // Racing a timeout keeps Update retryable instead of locking the row, and
-    // reports here because neither `getPluginNewestVersion` nor the tab does.
+    // The tab releases its busy state only when this settles, so a hung call
+    // would lock the row. Neither the marketplace nor the tab reports the timeout.
     const version = await withTimeout(
       marketplace.getPluginNewestVersion(info),
       VERSION_CHECK_TIMEOUT_MS,
@@ -262,15 +260,10 @@ export class PluginManager {
 
     const isEnabled = this.enabledPlugins[id]
 
-    // `installPlugin` validates its download and replaces the folder in one step,
-    // so no uninstall is needed here and none is done: uninstalling first would
-    // delete the plugin before the download is known to be good, leaving a failed
-    // update with nothing to fall back on. The old folder stays until the new one
-    // is ready, which keeps Update retryable after any failure below.
+    // `installPlugin` replaces the folder only after validating the download,
+    // so a failure leaves the installed plugin untouched and Update retryable.
 
-    // The download is usually slower than the version check, so it gets a
-    // longer budget. `installPlugin` reports its own failures, but not one
-    // raised by the race around it.
+    // The download gets a longer budget; a timeout from this race is reported here.
     return withTimeout(
       marketplace.installPlugin(info, manifest.position!),
       INSTALL_TIMEOUT_MS,
@@ -329,8 +322,6 @@ export class PluginManager {
 
     return fs.remove(dir)
       .catch(error => {
-        // Cancelling the macOS approval dialog is a decision, not a failure:
-        // nothing is reported as broken, and the plugin stays installed.
         if (isCommandCancelled(error)) {
           this.logger.warn(`Removing the plugin folder was cancelled: ${dir}`)
           throw error
