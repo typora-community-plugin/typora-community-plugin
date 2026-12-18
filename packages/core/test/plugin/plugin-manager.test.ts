@@ -4,6 +4,7 @@ import fs from 'src/io/fs/filesystem'
 import { CommandCancelledError } from 'src/io/shell'
 import { PluginManager } from 'src/plugin/plugin-manager'
 import { Notice } from 'src/ui/components/notice'
+import { TimeoutError } from 'src/utils'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 vi.mock('src/io/fs/filesystem', () => ({
@@ -593,60 +594,57 @@ describe('PluginManager manifests and lifecycle', () => {
     expect(Notice.error).toHaveBeenCalledWith('update timed out')
   })
 
-  test('updatePlugin rejects when the install hangs past the timeout', async () => {
+  test('updatePlugin does not time out local install work', async () => {
     const manager = createManager()
     manager.manifests[ID] = manifest({ version: '1.0.0' })
     manager.enabledPlugins[ID] = true
-    const installPlugin = vi.fn(() => new Promise(() => { }))
+    let resolveInstall!: () => void
+    const installPlugin = vi.fn(() => new Promise<void>(resolve => { resolveInstall = resolve }))
     manager.marketplace = {
       getPlugin: vi.fn(() => ({ id: ID, repo: 'a/b' })),
       getPluginNewestVersion: vi.fn(async () => '2.0.0'),
       installPlugin,
     } as any
+    const enable = vi.spyOn(manager, 'enablePlugin').mockResolvedValue(undefined)
 
     const update = manager.updatePlugin(ID)
-    for (let i = 0; i < 5; i++) await Promise.resolve()
-    vi.advanceTimersByTime(180_000)
-
-    await expect(update).rejects.toThrow('update timed out')
+    let settled = false
+    update.then(() => { settled = true }, () => { settled = true })
+    for (let i = 0; i < 10 && !installPlugin.mock.calls.length; i++) await Promise.resolve()
     expect(installPlugin).toHaveBeenCalledWith(expect.objectContaining({ id: ID }), 'global')
-    expect(Notice.success).not.toHaveBeenCalled()
-    expect(Notice.error).toHaveBeenCalledTimes(1)
-    expect(fs.remove).not.toHaveBeenCalled()
-    expect(manager.manifests[ID]).toBeDefined()
+
+    vi.advanceTimersByTime(180_000)
+    for (let i = 0; i < 5; i++) await Promise.resolve()
+    expect(settled).toBe(false)
+
+    resolveInstall()
+    await update
+    expect(enable).toHaveBeenCalledWith(ID)
+    expect(Notice.success).toHaveBeenCalledWith('Test Plugin updated')
   })
 
-  test('updatePlugin can retry with a fresh install after a timeout', async () => {
+  test('updatePlugin can retry with a fresh install after a download timeout', async () => {
     const manager = createManager()
     manager.manifests[ID] = manifest({ version: '1.0.0' })
     manager.enabledPlugins[ID] = true
-    let resolveRetry!: () => void
     let calls = 0
+    const installPlugin = vi.fn(async () => {
+      if (++calls === 1) throw new TimeoutError('download timed out')
+    })
     manager.marketplace = {
       getPlugin: vi.fn(() => ({ id: ID, repo: 'a/b' })),
       getPluginNewestVersion: vi.fn(async () => '2.0.0'),
-      installPlugin: vi.fn(() => {
-        if (++calls === 1) return new Promise(() => { })
-        return new Promise<void>(resolve => { resolveRetry = resolve })
-      }),
+      installPlugin,
     } as any
     const enable = vi.spyOn(manager, 'enablePlugin').mockResolvedValue(undefined)
 
-    const first = manager.updatePlugin(ID)
-    for (let i = 0; i < 5; i++) await Promise.resolve()
-    vi.advanceTimersByTime(180_000)
-    await expect(first).rejects.toThrow('update timed out')
+    await expect(manager.updatePlugin(ID)).rejects.toThrow('download timed out')
+    expect(enable).not.toHaveBeenCalled()
 
-    const retry = manager.updatePlugin(ID)
-    for (let i = 0; i < 5 && calls < 2; i++) await Promise.resolve()
+    await manager.updatePlugin(ID)
     expect(calls).toBe(2)
-
-    resolveRetry()
-    await retry
-
     expect(enable).toHaveBeenCalledWith(ID)
     expect(Notice.success).toHaveBeenCalledWith('Test Plugin updated')
-    expect(Notice.error).toHaveBeenCalledTimes(1)
   })
 
   test('uninstallPlugin removes files and forgets the plugin', async () => {

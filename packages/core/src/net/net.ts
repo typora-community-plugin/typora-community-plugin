@@ -4,8 +4,11 @@ import fs from 'src/io/fs/filesystem'
 import { Shell } from 'src/io/shell'
 import { unzip } from 'src/io/zlib'
 import path from 'src/path'
-import { uniqueId } from "src/utils"
+import { TimeoutError, uniqueId, withTimeout } from "src/utils"
 import { _options, File, JSBridge, reqnode } from 'typora'
+
+
+const DOWNLOAD_TIMEOUT_MS = 180_000
 
 
 export enum Downloader {
@@ -26,11 +29,33 @@ export function downloadThenUnzipToTemp(url: string) {
   const tmp = path.join(tmpDir, tmpDirname)
 
   return fs.mkdir(tmpDir)
-    .then(() => download(url, tmpZippath))
+    .then(() => downloadWithTimeout(url, tmpZippath))
     .then(() => checkFileExistence(tmpZippath))
     .then(() => unzip(tmpZippath, tmp))
     .then(() => fs.remove(tmpZippath))
     .then(() => tmp)
+}
+
+/**
+ * Limit only the network transfer. Extraction and file operations run to
+ * completion, so a timeout never leaves a half-finished install behind.
+ */
+function downloadWithTimeout(url: string, dest: string) {
+  const downloading = download(url, dest)
+  return withTimeout(
+    downloading,
+    DOWNLOAD_TIMEOUT_MS,
+    useService('i18n').t.net.downloadTimeout,
+  ).catch(error => {
+    if (error instanceof TimeoutError) {
+      const cleanUp = () => fs.remove(dest).catch(() => { })
+      cleanUp()
+      // Not every downloader can abort an in-flight request; remove the
+      // archive again if it finishes writing after the timeout.
+      downloading.then(cleanUp, cleanUp)
+    }
+    throw error
+  })
 }
 
 function download(url: string, dest: string) {

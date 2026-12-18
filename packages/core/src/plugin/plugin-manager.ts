@@ -4,7 +4,7 @@ import fs from 'src/io/fs/filesystem'
 import { isCommandCancelled } from 'src/io/shell'
 import path from 'src/path'
 import { Notice } from 'src/ui/components/notice'
-import { assert, debounced, format, TimeoutError, withTimeout } from 'src/utils'
+import { assert, debounced, format, withTimeout } from 'src/utils'
 import * as versions from 'src/utils/versions'
 import type { Plugin } from "./plugin"
 import type { PluginManifest, PluginPosition } from "./plugin-manifest"
@@ -13,9 +13,6 @@ import { isPluginBackupDir, type PluginMarketplace } from './plugin-marketplace'
 
 /** Budget for the GitHub release lookup that decides whether an update exists. */
 const VERSION_CHECK_TIMEOUT_MS = 30_000
-
-/** Budget for downloading and unzipping the update package. */
-const INSTALL_TIMEOUT_MS = 180_000
 
 
 export class PluginManager {
@@ -262,20 +259,9 @@ export class PluginManager {
 
     // `installPlugin` replaces the folder only after validating the download,
     // so a failure leaves the installed plugin untouched and Update retryable.
-
-    // The download gets a longer budget; a timeout from this race is reported here.
-    return withTimeout(
-      marketplace.installPlugin(info, manifest.position!),
-      INSTALL_TIMEOUT_MS,
-      t.updateTimeout
-    )
-      .catch(error => {
-        if (error instanceof TimeoutError) {
-          this.logger.error(error)
-          Notice.error(error.message)
-        }
-        throw error
-      })
+    // Only the download inside it has a network timeout; extraction and file
+    // operations run to completion.
+    return marketplace.installPlugin(info, manifest.position!)
       .then(() => {
         this.unloadPlugin(id)
         return isEnabled ? this.enablePlugin(id) : undefined

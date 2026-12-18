@@ -38,12 +38,13 @@ beforeEach(() => {
   delete (globalThis as any).__reqnode
 
   registerService('i18n', (() => ({
-    t: { net: { fileDownloadFailed: 'download failed' } },
+    t: { net: { downloadTimeout: 'download timed out', fileDownloadFailed: 'download failed' } },
   })) as any)
   registerService('notice', ((args: any[]) => notice(...args)) as any)
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   delete (globalThis as any)._options
   delete (globalThis as any).File
   delete (globalThis as any).JSBridge
@@ -92,6 +93,62 @@ describe('downloadThenUnzipToTemp() in the browser', () => {
 
     // The archive is only removed after a successful extraction.
     expect(fsMock.remove).not.toHaveBeenCalled()
+  })
+
+  test('times out only the download, not extraction or file operations', async () => {
+    vi.useFakeTimers()
+    shellRun.mockImplementationOnce(() => new Promise(() => { }))
+
+    const download = net.downloadThenUnzipToTemp('https://example.com/p.zip')
+    const rejection = expect(download).rejects.toThrow('download timed out')
+    for (let i = 0; i < 5; i++) await Promise.resolve()
+    vi.advanceTimersByTime(180_000)
+    await rejection
+
+    expect(unzipMock).not.toHaveBeenCalled()
+    expect(fsMock.remove).toHaveBeenCalledWith(expect.stringMatching(/^\/user\/plugins\/_temp\/\d+\.zip$/))
+  })
+
+  test('removes the archive again when a timed-out download settles late', async () => {
+    vi.useFakeTimers()
+    let resolveDownload!: () => void
+    shellRun.mockImplementationOnce(() => new Promise<string>(resolve => {
+      resolveDownload = () => resolve('')
+    }))
+
+    const download = net.downloadThenUnzipToTemp('https://example.com/p.zip')
+    const rejection = expect(download).rejects.toThrow('download timed out')
+    for (let i = 0; i < 5; i++) await Promise.resolve()
+    vi.advanceTimersByTime(180_000)
+    await rejection
+
+    fsMock.remove.mockClear()
+    resolveDownload()
+    for (let i = 0; i < 5; i++) await Promise.resolve()
+
+    expect(fsMock.remove).toHaveBeenCalledWith(expect.stringMatching(/^\/user\/plugins\/_temp\/\d+\.zip$/))
+    expect(unzipMock).not.toHaveBeenCalled()
+  })
+
+  test('does not time out extraction', async () => {
+    vi.useFakeTimers()
+    let resolveUnzip!: () => void
+    unzipMock.mockImplementationOnce(() => new Promise<void>(resolve => {
+      resolveUnzip = resolve
+    }))
+
+    const download = net.downloadThenUnzipToTemp('https://example.com/p.zip')
+    let settled = false
+    download.then(() => { settled = true }, () => { settled = true })
+    for (let i = 0; i < 10; i++) await Promise.resolve()
+
+    expect(unzipMock).toHaveBeenCalledTimes(1)
+    vi.advanceTimersByTime(180_000)
+    for (let i = 0; i < 5; i++) await Promise.resolve()
+
+    expect(settled).toBe(false)
+    resolveUnzip()
+    await expect(download).resolves.toMatch(/^\/user\/plugins\/_temp\/\d+$/)
   })
 })
 

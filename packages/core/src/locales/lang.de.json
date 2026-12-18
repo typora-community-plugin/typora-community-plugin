@@ -10,6 +10,7 @@
     "commandUseVaultConfig": "Vault-Einstellungen verwenden (`.typora` zu Vault hinzufügen)"
   },
   "net": {
+    "downloadTimeout": "Zeitüberschreitung beim Herunterladen. Bitte versuchen Sie es später erneut.",
     "fileDownloadFailed": "Download fehlgeschlagen. Sie können es später erneut versuchen."
   },
   "githubAPI": {

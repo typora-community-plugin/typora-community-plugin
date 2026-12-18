@@ -10,6 +10,7 @@
     "commandUseVaultConfig": "使用本地设置 (添加 `.typora` 到本地)"
   },
   "net": {
+    "downloadTimeout": "下载超时，请稍后重试。",
     "fileDownloadFailed": "下载失败。请稍后重试。或者尝试更换“Github 代理”。"
   },
   "githubAPI": {
