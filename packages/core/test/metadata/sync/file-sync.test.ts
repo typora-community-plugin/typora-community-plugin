@@ -70,6 +70,24 @@ describe('syncFileEvents', () => {
     expect(metadata.rename).toHaveBeenCalledWith('/vault/dir', '/vault/docs')
   })
 
+  it('ignores empty paths when an Untitled document is saved', () => {
+    const { listeners } = registerServices()
+    const metadata = createMetadataMock()
+
+    syncFileEvents(metadata as any)
+
+    // Windows reports the save as a rename from an empty path first.
+    listeners['file:will-save']('')
+    listeners['file:rename']('', '/vault/new.md')
+
+    expect(metadata.update).not.toHaveBeenCalled()
+    expect(metadata.rename).not.toHaveBeenCalled()
+
+    // The new file is indexed through the regular create event instead.
+    listeners['file:create']('/vault/new.md')
+    expect(metadata.update).toHaveBeenCalledWith('/vault/new.md')
+  })
+
   it('disposes every listener', () => {
     const { disposers } = registerServices()
 

@@ -150,6 +150,17 @@ export class WorkspaceRoot extends WorkspaceSplit {
         }))
 
       this.registry.register(
+        vault.on('file:create', (file) => {
+          // macOS saving an Untitled file creates it on disk without emitting
+          // `file:rename`. Bind the active Untitled leaf when the created file
+          // is the one Typora just saved as.
+          const leaf = workspace.activeLeaf
+          if (leaf?.state.path !== '' || workspace.activeFile !== file) return
+          const tabs = leaf.parent as WorkspaceTabs | undefined
+          tabs?.renameTab('', file)
+        }))
+
+      this.registry.register(
         vault.on('directory:rename', (oldDirPath, newDirPath) => {
           this.eachLeaves(leaf => {
             if (!leaf.state.path.startsWith(oldDirPath)) return

@@ -77,16 +77,27 @@ describe('Vault on macOS', () => {
     delete (globalThis as any).File
     delete (globalThis as any)._options
     delete (globalThis as any).editor
+    delete (globalThis as any).messageHandlers
   })
 
-  function createVault(onFileChanges: (events: any[]) => void) {
+  function createVault(
+    onFileChanges: (events: any[]) => void,
+    options: {
+      filePath?: string
+      messageHandlers?: Record<string, (...args: any[]) => any>
+    } = {},
+  ) {
     ;(globalThis as any).File = {
       isNode: false,
       getMountFolder: () => '/vault',
       setMountFolder: () => { },
+      bundle: { filePath: options.filePath ?? '' },
     }
     ;(globalThis as any)._options = {}
     ;(globalThis as any).editor = { library: { onFileChanges } }
+    if (options.messageHandlers) {
+      ;(globalThis as any).messageHandlers = options.messageHandlers
+    }
 
     return new Vault({ once: vi.fn() } as any)
   }
@@ -105,5 +116,50 @@ describe('Vault on macOS', () => {
 
     expect(created).toHaveBeenCalledTimes(1)
     expect(created).toHaveBeenCalledWith('/vault/new.md')
+  })
+
+  it('emits file:create when native save assigns a path to an Untitled document', () => {
+    const callback = vi.fn()
+    const setFilePath = vi.fn(function (data: [string], cb?: () => void) {
+      ;(globalThis as any).File.bundle.filePath = data[0]
+      cb?.()
+    })
+    const vault = createVault(vi.fn(), {
+      messageHandlers: { 'File.setFilePath': setFilePath },
+    })
+    const created = vi.fn()
+    vault.on('file:create', created)
+
+    ;(globalThis as any).messageHandlers['File.setFilePath'](['/vault/new.md'], callback)
+
+    expect(setFilePath).toHaveBeenCalledWith(['/vault/new.md'], callback)
+    expect(callback).toHaveBeenCalled()
+    expect(created).toHaveBeenCalledTimes(1)
+    expect(created).toHaveBeenCalledWith('/vault/new.md')
+
+    // Moving an already-pathed document is not a file creation.
+    ;(globalThis as any).messageHandlers['File.setFilePath'](['/vault/moved.md'])
+    expect(created).toHaveBeenCalledTimes(1)
+  })
+
+  it('suppresses the duplicate watcher create for a saved Untitled document', () => {
+    const setFilePath = vi.fn((data: [string]) => {
+      ;(globalThis as any).File.bundle.filePath = data[0]
+    })
+    const vault = createVault(vi.fn(), {
+      messageHandlers: { 'File.setFilePath': setFilePath },
+    })
+    const created = vi.fn()
+    vault.on('file:create', created)
+
+    ;(globalThis as any).messageHandlers['File.setFilePath'](['/vault/new.md'])
+    ;(globalThis as any).editor.library.onFileChanges([
+      { type: 'created', path: '/vault/new.md', isDir: false },
+      { type: 'created', path: '/vault/other.md', isDir: false },
+    ])
+
+    expect(created).toHaveBeenCalledTimes(2)
+    expect(created).toHaveBeenNthCalledWith(1, '/vault/new.md')
+    expect(created).toHaveBeenNthCalledWith(2, '/vault/other.md')
   })
 })

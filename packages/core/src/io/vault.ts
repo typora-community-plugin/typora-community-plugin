@@ -76,6 +76,10 @@ export class Vault extends Events<VaultEvents> {
     // delete/create pair.
     const renamedFrom = new Set<string>()
     const renamedTo = new Set<string>()
+    // A file created by saving an Untitled document is reported by the native
+    // bridge before the file-system watcher sees it. Suppress the duplicate
+    // watcher event for the same path.
+    const createdBySave = new Set<string>()
 
     if (File.isNode) {
       decorate.afterCall(JSBridge, 'invoke', async (args) => {
@@ -114,6 +118,30 @@ export class Vault extends Events<VaultEvents> {
       })
     }
     else {
+      // On macOS, saving an Untitled document goes through the native save
+      // panel. Unlike Windows, Typora does not emit `didRename` for the empty
+      // old path; the native bridge updates `File.bundle.filePath` through the
+      // `File.setFilePath` handler instead. Mirror a normal file creation so
+      // metadata and the workspace can bind the saved path.
+      const messageHandlers = (globalThis as any).messageHandlers as
+        Record<string, (data: any, callback?: (...args: any[]) => any) => any> | undefined
+      const setFilePath = messageHandlers?.['File.setFilePath']
+      if (typeof setFilePath === 'function') {
+        messageHandlers!['File.setFilePath'] = (data, callback) => {
+          const oldPath = File.bundle?.filePath ?? ''
+          const result = setFilePath.call(messageHandlers, data, callback)
+          const newPath = File.bundle?.filePath ?? ''
+          if (!oldPath && newPath) {
+            createdBySave.add(newPath)
+            this.emit('file:create', newPath)
+            setTimeout(() => {
+              createdBySave.delete(newPath)
+            }, 1000)
+          }
+          return result
+        }
+      }
+
       decorate.afterCall(editor.library, 'onFileChanges', ([events]) => {
         events.forEach(event => {
           if (event.type === 'rename') {
@@ -121,6 +149,7 @@ export class Vault extends Events<VaultEvents> {
             this.emit(`${type}:rename`, event.oldPath, event.newPath)
           }
           else if (event.type === 'created' && !event.isDir) {
+            if (createdBySave.delete(event.path)) return [event]
             this.emit('file:create', event.path)
           }
           else if (event.type === 'removed') {
