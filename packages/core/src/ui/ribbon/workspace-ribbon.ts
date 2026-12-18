@@ -6,7 +6,7 @@ import { useService } from 'src/common/service'
 import { View } from 'src/ui/common/view'
 import { draggable } from 'src/ui/components/draggable'
 import { Menu } from 'src/ui/components/menu'
-import { html } from 'src/utils'
+import { assert, html } from 'src/utils'
 import type { DisposeFunc } from 'src/utils/types'
 import { bridge, editor, File } from 'typora'
 
@@ -149,9 +149,8 @@ export class WorkspaceRibbon extends Component {
   }
 
   addButton(button: RibbonItemButton): DisposeFunc {
-    if (this.buttons.find(btn => btn.id === button.id)) {
-      throw Error('[WorkspaceRibbon] Button\'s id duplicated!')
-    }
+    const hasDuplicateId = this.buttons.some(btn => btn.id === button.id)
+    assert(!hasDuplicateId, '[WorkspaceRibbon] Button\'s id duplicated!')
 
     const state = this.settings.get('ribbonState')[button.id]
     if (state) {

@@ -1,7 +1,7 @@
 import decorate from "@plylrnsdy/decorate.js"
 import { useService } from "src/common/service"
 import type { MarkdownView } from "src/ui/views/markdown-view"
-import { debounce } from "src/utils"
+import { assert, debounce } from "src/utils"
 import { editor } from "typora"
 import { HtmlPostProcessor } from "./html-postprocessor"
 import type { ButtonOptions, PostProcessorContext } from "./postprocessor"
@@ -106,7 +106,7 @@ export class CodeblockPostProcessor extends HtmlPostProcessor {
   private getValueOfCodeblock(codeblock: HTMLElement) {
     const rootEl = codeblock.closest('#write') ?? codeblock.closest('.typ-markdown-view')!
     const cid = codeblock.getAttribute('cid')
-    if (!cid) throw Error('`cid` of codeblock can not be empty.')
+    assert(cid, '`cid` of codeblock can not be empty.')
     if ($(rootEl).is('#write')) {
       return editor.fences.getCm(cid)?.getValue() ?? ''
     }

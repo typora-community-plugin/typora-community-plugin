@@ -1,5 +1,6 @@
 export * from './decorator/debounced'
 
+export * from './function/assert'
 export * from './function/constant'
 export * from './function/identity'
 export * from './function/memorize'

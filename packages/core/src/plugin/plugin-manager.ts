@@ -4,7 +4,7 @@ import fs from 'src/io/fs/filesystem'
 import { isCommandCancelled } from 'src/io/shell'
 import path from 'src/path'
 import { Notice } from 'src/ui/components/notice'
-import { debounced, format, TimeoutError, withTimeout } from 'src/utils'
+import { assert, debounced, format, TimeoutError, withTimeout } from 'src/utils'
 import * as versions from 'src/utils/versions'
 import type { Plugin } from "./plugin"
 import type { PluginManifest, PluginPosition } from "./plugin-manifest"
@@ -119,19 +119,16 @@ export class PluginManager {
 
     try {
       const text = fs.readTextSync(manifestPath)
-      if (!text) {
-        throw new Error(`Empty plugin manifest: ${manifestPath}`)
-      }
+      assert(text, `Empty plugin manifest: ${manifestPath}`)
 
       const manifest = JSON.parse(text) as PluginManifest
-      if (!manifest?.id) {
-        throw new Error(`Invalid plugin manifest: ${manifestPath}`)
-      }
+      const pluginId = manifest?.id
+      assert(pluginId, `Invalid plugin manifest: ${manifestPath}`)
 
       manifest.position = position
       manifest.dir = pluginPath
 
-      this.manifests[manifest.id] = manifest
+      this.manifests[pluginId] = manifest
     }
     catch (error) {
       this.logger.error(error)
@@ -328,10 +325,7 @@ export class PluginManager {
    */
   uninstallPlugin(id: string): Promise<void> {
     const dir = this.manifests[id]?.dir
-
-    if (!dir) {
-      throw new Error(`Cannot uninstall a plugin without a folder: ${id}`)
-    }
+    assert(dir, `Cannot uninstall a plugin without a folder: ${id}`)
 
     return fs.remove(dir)
       .catch(error => {

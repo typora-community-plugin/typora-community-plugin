@@ -1,7 +1,7 @@
 import { useService } from 'src/common/service'
 import { useSettingEffect } from 'src/settings/use-setting-effect'
 import { Notice } from 'src/ui/components/notice'
-import { format } from "src/utils"
+import { assert, format } from "src/utils"
 import * as net from './net'
 
 
@@ -132,13 +132,12 @@ export class GithubAPI {
     const uri = this.uri.api + 'repos/{repo}/releases/latest'
     return fetch(format(uri, { repo }))
       .then(res => {
-        if (!res.ok)
-          throw new Error(`Failed to get release info of "${repo}": ${res.status} ${res.statusText}`)
+        assert(res.ok, `Failed to get release info of "${repo}": ${res.status} ${res.statusText}`)
         return res.json()
       })
       .then(data => {
-        if (typeof data?.tag_name !== 'string')
-          throw new Error(`Invalid release info of "${repo}": missing "tag_name"`)
+        const hasTagName = typeof data?.tag_name === 'string'
+        assert(hasTagName, `Invalid release info of "${repo}": missing "tag_name"`)
         return data
       })
   }

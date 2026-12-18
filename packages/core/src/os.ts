@@ -1,6 +1,7 @@
 import { File, reqnode } from 'typora'
 import { platform } from './common/constants'
 import { type OsType, platformOsType } from './common/platform'
+import { assert } from './utils'
 
 
 interface INodeOs {
@@ -23,7 +24,7 @@ class BrowserOs implements INodeOs {
 
   homedir(): string {
     const loaderScriptEl = document.querySelector('script[src^="file:///Users/"]')
-    if (!loaderScriptEl) throw Error('Can not get homedir.')
+    assert(loaderScriptEl, 'Can not get homedir.')
     return loaderScriptEl.getAttribute('src')!.match(/(\/Users\/[^/]+)\//)![1]
   }
 

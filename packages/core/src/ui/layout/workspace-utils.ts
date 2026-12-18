@@ -1,6 +1,6 @@
 import decorate from "@plylrnsdy/decorate.js"
 import { useService } from "src/common/service"
-import { uniqueId } from "src/utils"
+import { assert, uniqueId } from "src/utils"
 import type { ViewState } from "../view-manager"
 import { EmptyView } from "../views/empty-view"
 import { MarkdownView } from "../views/markdown-view"
@@ -76,7 +76,7 @@ const RE_TYPE = /^typ:\/\/([^/]+)/
 
 function createCustomLeaf(path: string) {
   const type = (path.match(RE_TYPE) ?? [])[1]
-  if (!type) throw Error(`View "${type}" has not registered.`)
+  assert(type, `View "${type}" has not registered.`)
   return createLeaf({
     type,
     state: {

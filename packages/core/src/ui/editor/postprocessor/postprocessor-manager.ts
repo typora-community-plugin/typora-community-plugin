@@ -2,7 +2,7 @@ import { useEventBus } from "src/common/eventbus"
 import { useService } from "src/common/service"
 import { CodeblockExportProcessor } from "src/export-manager"
 import { MarkdownView } from "src/ui/views/markdown-view"
-import { noop } from "src/utils"
+import { assert, noop } from "src/utils"
 import type { DisposeFunc } from "src/utils/types"
 import { editor } from "typora"
 import type { MarkdownEditor } from "../markdown-editor"
@@ -39,9 +39,7 @@ export class MarkdownPostProcessor {
     let disposeExportProcessor: DisposeFunc = noop
     if (processor instanceof CodeblockPostProcessor && processor.hasPreview()) {
       processor.lang.forEach(lang => {
-        if (this._codePreviewProcessors[lang]) {
-          throw Error(`Codeblock postprocessor for lang "${lang}" is already registered.`)
-        }
+        assert(!this._codePreviewProcessors[lang], `Codeblock postprocessor for lang "${lang}" is already registered.`)
         this._codePreviewProcessors[lang] = processor as CodeblockPostProcessor
       })
       if (processor.exportPreview) {

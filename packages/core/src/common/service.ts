@@ -28,6 +28,7 @@ import type { FileExplorer } from "src/ui/sidebar/file-explorer"
 import type { Sidebar } from "src/ui/sidebar/sidebar"
 import type { ViewManager } from "src/ui/view-manager"
 import type { Workspace } from "src/ui/workspace"
+import { assert } from "src/utils"
 import { isDebug } from "./constants"
 
 
@@ -81,20 +82,14 @@ export function registerService<K extends keyof ServiceMap>
 export function useService<K extends keyof ServiceMap>(id: K, args?: Parameters<ServiceMap[K]>): ReturnType<ServiceMap[K]> {
   if (process.env.IS_DEV) {
 
-    if (!services[id]) {
-      throw Error(`[Service] "${id}" is not registered.`)
-    }
-    if (stacks.includes(id)) {
-      throw Error(`[Service] Circular dependency detected: ${[...stacks, id].join(' → ')}`)
-    }
+    assert(services[id], `[Service] "${id}" is not registered.`)
+    const hasCircularDependency = stacks.includes(id)
+    assert(!hasCircularDependency, `[Service] Circular dependency detected: ${[...stacks, id].join(' → ')}`)
     if (fixedServicesLoadingOrder.includes(id)) {
       const index = fixedServicesLoadingOrder.indexOf(id)
-      if (index !== 0) {
-        throw Error(`[Service] "${id}" should be loaded before: ${fixedServicesLoadingOrder.slice(0, index).join(' → ')}`)
-      }
-      else {
-        fixedServicesLoadingOrder.shift()
-      }
+      const isLoadedInOrder = index === 0
+      assert(isLoadedInOrder, `[Service] "${id}" should be loaded before: ${fixedServicesLoadingOrder.slice(0, index).join(' → ')}`)
+      fixedServicesLoadingOrder.shift()
     }
   }
 

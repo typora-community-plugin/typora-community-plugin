@@ -1,7 +1,7 @@
 import './statistics.scss'
 import decorate from '@plylrnsdy/decorate.js'
 import { Component } from 'src/common/component'
-import { throttle } from 'src/utils'
+import { assert, throttle } from 'src/utils'
 import type { DisposeFunc } from 'src/utils/types'
 import { editor } from 'typora'
 
@@ -124,7 +124,8 @@ export class Statistics extends Component {
    * and removes its DOM row.
    */
   registerStatistic(stat: StatisticHandler): DisposeFunc {
-    if (this._stats.some(s => s.id === stat.id)) throw new Error(`[WordCountStatistics] Duplicate statistic id: "${stat.id}"`)
+    const hasDuplicateId = this._stats.some(s => s.id === stat.id)
+    assert(!hasDuplicateId, `[WordCountStatistics] Duplicate statistic id: "${stat.id}"`)
 
     this._stats.push(stat)
     if (document.body.classList.contains('ty-show-word-count')) {
@@ -145,7 +146,8 @@ export class Statistics extends Component {
    * Returns a dispose function that unregisters the statistic and removes its DOM row.
    */
   registerSelectionStatistic(stat: StatisticHandler): DisposeFunc {
-    if (this._selectionStats.some(s => s.id === stat.id)) throw new Error(`[WordCountStatistics] Duplicate selection statistic id: "${stat.id}"`)
+    const hasDuplicateSelectionId = this._selectionStats.some(s => s.id === stat.id)
+    assert(!hasDuplicateSelectionId, `[WordCountStatistics] Duplicate selection statistic id: "${stat.id}"`)
 
     this._selectionStats.push(stat)
     if (document.body.classList.contains('ty-show-word-count')) {

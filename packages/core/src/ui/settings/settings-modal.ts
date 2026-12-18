@@ -3,7 +3,7 @@ import { Component } from 'src/common/component'
 import { PublicStickyEvents } from 'src/common/events'
 import { useService } from 'src/common/service'
 import { Modal } from "src/ui/components/modal"
-import { html } from 'src/utils'
+import { assert, html } from 'src/utils'
 import type { SettingTab } from './setting-tab'
 import { AboutTab } from './tabs/about-tab'
 import { AppearanceSettingTab } from "./tabs/appearance-setting-tab"
@@ -237,7 +237,7 @@ export class SettingsModal extends Component {
 
   addGroupedTab(groupIndex: number, tab: SettingTab) {
     const group = this.allGroups[groupIndex]
-    if (!group) throw new Error(`SettingsModal: group at index ${groupIndex} not found`)
+    assert(group, `SettingsModal: group at index ${groupIndex} not found`)
 
     this.tabs.push(tab)
 

@@ -1,3 +1,4 @@
+import { assert } from "src/utils"
 import type { TRange } from "typora"
 import { EditorSuggest } from "./suggest"
 
@@ -20,9 +21,8 @@ export class MergedSuggest<T> extends EditorSuggest<MergedSuggestion<T>> {
   }
 
   add(suggest: EditorSuggest<T>) {
-    if (suggest.triggerText !== this.triggerText) {
-      throw Error('[MergedSuggest] Can not merge a suggest with a different `triggerText`')
-    }
+    const hasSameTriggerText = suggest.triggerText === this.triggerText
+    assert(hasSameTriggerText, '[MergedSuggest] Can not merge a suggest with a different `triggerText`')
     this._suggests.push(suggest)
   }
 

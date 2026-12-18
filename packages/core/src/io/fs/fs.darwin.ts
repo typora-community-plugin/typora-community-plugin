@@ -2,6 +2,7 @@ import { macHelper } from "src/io/helper"
 import { type HelperListInfo, type HelperStatInfo, HelperUnavailableError } from "src/io/helper/protocol"
 import { isCommandCancelled, Shell } from "src/io/shell"
 import path from "src/path"
+import { assert } from "src/utils"
 import { bridge, JSBridge } from "typora"
 import { FileAdapter, type FileStats, type FileTreeEntry, type ListFilesOptions } from "./file-adapter"
 
@@ -111,9 +112,7 @@ export class MacFS extends FileAdapter {
 
   access(filepath: string): Promise<void> {
     return this.exists(filepath).then(exists => {
-      if (!exists) {
-        throw new Error(`ENOENT: no such file or directory, access '${filepath}'`)
-      }
+      assert(exists, `ENOENT: no such file or directory, access '${filepath}'`)
     })
   }
 
@@ -151,9 +150,7 @@ export class MacFS extends FileAdapter {
     if (macHelper.isEnabled()) {
       try {
         const info = await macHelper.request<HelperStatInfo>('stat', { path: filepath })
-        if (!info.exists) {
-          throw new Error(`ENOENT: no such file or directory, stat '${filepath}'`)
-        }
+        assert(info.exists, `ENOENT: no such file or directory, stat '${filepath}'`)
         return new HelperFileStats(info)
       }
       catch (error) {
@@ -193,7 +190,7 @@ export class MacFS extends FileAdapter {
 
     try {
       const copied = await JSBridge.invoke('path.copyFile', { from: src, to: dest })
-      if (!copied) throw new Error(`Failed to copy '${src}' to '${dest}'.`)
+      assert(copied, `Failed to copy '${src}' to '${dest}'.`)
     }
     catch (error) {
       if (isCommandCancelled(error)) throw error
@@ -208,7 +205,7 @@ export class MacFS extends FileAdapter {
 
     try {
       const moved = await JSBridge.invoke('path.moveFile', { from: src, to: dest })
-      if (!moved) throw new Error(`Failed to move '${src}' to '${dest}'.`)
+      assert(moved, `Failed to move '${src}' to '${dest}'.`)
     }
     catch (error) {
       if (isCommandCancelled(error)) throw error
@@ -329,9 +326,7 @@ export class MacFS extends FileAdapter {
 
     try {
       const removed = await JSBridge.invoke('path.delete', filepath)
-      if (removed === false) {
-        throw new Error(`Failed to remove '${filepath}'.`)
-      }
+      assert(removed !== false, `Failed to remove '${filepath}'.`)
     }
     catch (error) {
       if (isCommandCancelled(error)) throw error

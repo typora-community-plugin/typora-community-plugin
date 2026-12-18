@@ -9,6 +9,7 @@ import type { TPreProcessor } from 'src/ui/editor/preprocessor/preprocessor'
 import type { EditorSuggest } from "src/ui/editor/suggestion/suggest"
 import type { SettingTab } from "src/ui/settings/setting-tab"
 import { SettingsModal } from "src/ui/settings/settings-modal"
+import { assert } from 'src/utils'
 import type { PluginManifest } from "./plugin-manifest"
 import type { PluginSettings } from './plugin-settings'
 
@@ -32,9 +33,7 @@ export abstract class Plugin<T extends Record<string, any> = Record<string, any>
   private _settings: PluginSettings<T> | undefined
 
   get settings() {
-    if (!this._settings) {
-      throw Error('[Plugin] Use `registerSettings()` register `PluginSettings` instance before using `settings`.')
-    }
+    assert(this._settings, '[Plugin] Use `registerSettings()` register `PluginSettings` instance before using `settings`.')
     return this._settings
   }
 

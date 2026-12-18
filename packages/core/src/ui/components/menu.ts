@@ -1,6 +1,6 @@
 import './menu.scss'
 import { Component } from 'src/common/component'
-import { getElementPagePosition, html } from "src/utils"
+import { assert, getElementPagePosition, html } from "src/utils"
 import { type Closeable, View } from '../common/view'
 
 
@@ -247,7 +247,7 @@ export class InternalContextMenu extends Menu {
       if (action) return
 
       // custom contextmenu item without data-key
-      if (!key) throw Error(`菜单项 "${itemEl.textContent}" 缺少 data-key，请检查插件代码。`)
+      assert(key, `菜单项 "${itemEl.textContent}" 缺少 data-key，请检查插件代码。`)
 
       const listener = this._mousedownListeners[key]
       if (listener) listener(event)
@@ -274,9 +274,7 @@ export class InternalContextMenu extends Menu {
    */
   insertItemAfter(selector: string, build: (item: MenuItem) => any) {
     const prevItem = this.containerEl.querySelector(selector)
-    if (!prevItem) {
-      throw Error(`No element matched selector '${selector}'.`)
-    }
+    assert(prevItem, `No element matched selector '${selector}'.`)
     prevItem.insertAdjacentElement('afterend', this._createItem(build).containerEl)
     return this
   }

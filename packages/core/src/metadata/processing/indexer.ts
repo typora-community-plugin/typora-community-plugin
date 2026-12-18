@@ -3,6 +3,7 @@ import fs from 'src/io/fs/filesystem'
 import type { Vault } from 'src/io/vault'
 import { type Cache, loadCache, saveCache } from 'src/metadata/store/store'
 import path from 'src/path'
+import { assert } from 'src/utils'
 import { runConcurrent } from 'src/utils/schedule/concurrency'
 import type { DeferredQueue } from 'src/utils/schedule/deferred-queue'
 import type { MetadataProcessor } from './processor'
@@ -43,9 +44,7 @@ export class MetadataIndexer {
   }
 
   async index(): Promise<void> {
-    if (this._isIndexing) {
-      throw new Error('Indexing is already in progress.')
-    }
+    assert(!this._isIndexing, 'Indexing is already in progress.')
 
     const { vault, processor, concurrency, indexingWork, events, publish } = this.deps
     const vaultPath = vault.path

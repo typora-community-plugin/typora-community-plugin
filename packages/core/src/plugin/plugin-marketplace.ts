@@ -4,6 +4,7 @@ import { useService } from 'src/common/service'
 import fs from 'src/io/fs/filesystem'
 import path from 'src/path'
 import { Notice } from 'src/ui/components/notice'
+import { assert } from 'src/utils'
 import * as versions from "src/utils/versions"
 import type { PluginManifest, PluginPosition } from "./plugin-manifest"
 
@@ -203,15 +204,13 @@ export class PluginMarketplace extends Events<{ 'stats:loaded'(): void }> {
 
     return Promise.resolve()
       .then(() => {
-        if (!isValidPluginId(info.id) || !isValidPluginRepo(info.repo)) {
-          throw new Error(t.invalidInfo)
-        }
+        const hasValidMarketInfo = isValidPluginId(info.id) && isValidPluginRepo(info.repo)
+        assert(hasValidMarketInfo, t.invalidInfo)
         return this.getPluginNewestVersion(info)
       })
       .then(version => {
-        if (!isValidPluginVersion(version)) {
-          throw new Error(t.invalidInfo)
-        }
+        const isValidVersion = isValidPluginVersion(version)
+        assert(isValidVersion, t.invalidInfo)
         return this.github.downloadThenUnzipToTemp(info.repo, version, 'plugin.zip')
       })
       .then(tmp => {
@@ -225,9 +224,8 @@ export class PluginMarketplace extends Events<{ 'stats:loaded'(): void }> {
           : this.plugins.vaultPluginsDir
         const dest = path.join(dir, info.id)
         const backup = path.join(dir, `${info.id}.backup-${Date.now()}`)
-        if (!isPathInside(dir, dest) || !isPathInside(dir, backup)) {
-          throw new Error(t.invalidInfo)
-        }
+        const arePathsInsideRoot = isPathInside(dir, dest) && isPathInside(dir, backup)
+        assert(arePathsInsideRoot, t.invalidInfo)
         let backedUp = false
 
         await fs.mkdir(dir)
@@ -277,9 +275,8 @@ export class PluginMarketplace extends Events<{ 'stats:loaded'(): void }> {
       .then(() => fs.readTextSync(path.join(tmp, 'manifest.json')))
       .then(text => JSON.parse(text) as PluginManifest)
       .then(manifest => {
-        if (!manifest?.id || manifest.id !== id) {
-          throw new Error(t.idNotCorrect)
-        }
+        const isSamePluginId = manifest?.id === id
+        assert(isSamePluginId, t.idNotCorrect)
 
         manifest.position = position
         manifest.dir = path.join(
