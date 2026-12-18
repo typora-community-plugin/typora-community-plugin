@@ -88,6 +88,8 @@
       "fileExplorer": "Datei-Explorer",
       "showNotSupportedFile": "Nicht unterstützte Datei anzeigen",
       "showNotSupportedFileDesc": "Nicht unterstützte Dateien werden mit der Standardanwendung geöffnet.",
+      "showFileExplorerMoreButton": "Mehr-Schaltfläche im Datei-Explorer anzeigen",
+      "showFileExplorerMoreButtonDesc": "Zeigt beim Darüberfahren mit der Maus über einer Datei oder einem Ordner eine Mehr-Schaltfläche zum Öffnen des Kontextmenüs an. Wird verwendet, um das Menü unter macOS zu erweitern; unter Windows/Linux nicht erforderlich.",
       "search": "Suche",
       "keepSearchResult": "Suchergebnisse behalten",
       "keepSearchResultDesc": "Wenn Sie zu einem anderen Panel (wie \"Dateien\") wechseln und dann zum Suchpanel zurückkehren, gehen die jüngsten Suchergebnisse nicht verloren.",
@@ -187,6 +189,10 @@
     "vaultSettingOfPlugin": "Plugin-Einstellungen öffnen (Vault)"
   },
   "sidebar": {
+    "fileExplorer": {
+      "more": "Mehr",
+      "emptyMenu": "(Leer)"
+    },
     "search": {
       "commonMode": "Suchen",
       "advancedMode": "Erweiterte Suche",

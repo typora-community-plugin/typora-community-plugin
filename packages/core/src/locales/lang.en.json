@@ -88,6 +88,8 @@
       "fileExplorer": "File Explorer",
       "showNotSupportedFile": "Show not supported file",
       "showNotSupportedFileDesc": "Not supported file will open with default application.",
+      "showFileExplorerMoreButton": "Show more button in file explorer",
+      "showFileExplorerMoreButtonDesc": "Hover over a file or folder to show a more button that opens its context menu. Used to extend the menu on macOS; not required on Windows/Linux.",
       "search": "Search",
       "keepSearchResult": "Keep search results",
       "keepSearchResultDesc": "When you switch to another panel (such as \"Files\") and then switch back to the search panel, you will not lose the recent search results.",
@@ -187,6 +189,10 @@
     "vaultSettingOfPlugin": "Open Plugin Settings (Vault)"
   },
   "sidebar": {
+    "fileExplorer": {
+      "more": "More",
+      "emptyMenu": "(Empty)"
+    },
     "search": {
       "commonMode": "Search",
       "advancedMode": "Advanced Search",

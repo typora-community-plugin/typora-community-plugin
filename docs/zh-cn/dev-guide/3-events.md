@@ -59,7 +59,7 @@ this.app.on('load', () => { /* ... */ })
 | `file:will-open` | `(path: string)` | 文件即将打开。 |
 | `file:open` | `(path: string)` | 文件已打开。 |
 | `file:will-save` | `(path: string)` | 文件即将保存。 |
-| `file-menu` | `({ menu, path })` | 文件树右键菜单。`menu` 用于追加菜单项，`path` 为文件路径。 |
+| `file-menu` | `({ menu, path, kind })` | 文件树右键菜单。`menu` 用于追加菜单项，`path` 为文件或文件夹路径，`kind` 为 `'file'` 或 `'folder'`。 |
 | `editor-menu` | `({ menu })` | 编辑器右键菜单。`menu` 用于追加菜单项。 |
 
 ```ts

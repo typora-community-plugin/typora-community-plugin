@@ -196,6 +196,36 @@ export class MenuItem {
   }
 }
 
+/**
+ * An independent context menu that starts empty and provides the same
+ * extension methods as {@link InternalContextMenu}.
+ */
+export class StandaloneContextMenu extends Menu {
+
+  removeExtendedMenuItem(): this {
+    return this.empty()
+  }
+
+  insertItemAfter(selector: string, build: (item: MenuItem) => any): this {
+    const prevItem = this.containerEl.querySelector(selector)
+    if (!prevItem) {
+      return this.addItem(build)
+    }
+    prevItem.insertAdjacentElement('afterend', this._createItem(build).containerEl)
+    return this
+  }
+
+  insertSeparatorAfter(selector: string): this {
+    const prevItem = this.containerEl.querySelector(selector)
+    if (!prevItem) {
+      return this.addSeparator()
+    }
+    prevItem.insertAdjacentElement('afterend', this._createSeparator())
+    return this
+  }
+}
+
+
 export class InternalContextMenu extends Menu {
 
   private _mousedownListeners: Record<string, (...args: any[]) => void> = {}

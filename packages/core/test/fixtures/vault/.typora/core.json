@@ -27,6 +27,7 @@
     },
     "advancedSearchMode": true,
     "useAutoSwap": false,
-    "githubProxy": "ghproxy.net"
+    "githubProxy": "ghproxy.net",
+    "showFileExplorerMoreButton": true
   }
 }

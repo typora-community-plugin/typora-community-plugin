@@ -88,6 +88,8 @@
       "fileExplorer": "文件管理",
       "showNotSupportedFile": "显示不支持的文件",
       "showNotSupportedFileDesc": "不支持的文件将会使用默认程序打开。",
+      "showFileExplorerMoreButton": "在文件管理中显示更多按钮",
+      "showFileExplorerMoreButtonDesc": "将鼠标悬停在文件或文件夹上时显示更多按钮，点击可打开上下文菜单。用于给 macOS 扩展菜单，Windows/Linux 不必须启用。",
       "search": "搜索",
       "keepSearchResult": "保留搜索结果",
       "keepSearchResultDesc": "当您切换到另一个面板（例如“文件管理”）然后再切换回搜索面板时，将不会丢失最近的搜索结果。",
@@ -187,6 +189,10 @@
     "vaultSettingOfPlugin": "打开插件设置 (本地)"
   },
   "sidebar": {
+    "fileExplorer": {
+      "more": "更多",
+      "emptyMenu": "(空)"
+    },
     "search": {
       "commonMode": "搜索",
       "advancedMode": "高级搜索",

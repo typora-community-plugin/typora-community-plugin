@@ -59,7 +59,7 @@ Accessed via `app.workspace`.
 | `file:will-open` | `(path: string)` | A file is about to be opened. |
 | `file:open` | `(path: string)` | A file has been opened. |
 | `file:will-save` | `(path: string)` | A file is about to be saved. |
-| `file-menu` | `({ menu, path })` | File tree context menu. `menu` is used to append menu items; `path` is the file path. |
+| `file-menu` | `({ menu, path, kind })` | File tree context menu. `menu` is used to append menu items; `path` is the file or folder path and `kind` is `'file'` or `'folder'`. |
 | `editor-menu` | `({ menu })` | Editor context menu. `menu` is used to append menu items. |
 
 ```ts

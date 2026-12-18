@@ -2,7 +2,7 @@ import './title-bar.scss'
 import decorate from '@plylrnsdy/decorate.js'
 import type { Component } from 'src/common/component'
 import { useEventBus } from 'src/common/eventbus'
-import { Events } from 'src/common/events'
+import { PublicEvents } from 'src/common/events'
 import { useService } from 'src/common/service'
 import { useSettingEffectedFeature } from 'src/settings/use-setting-effect'
 import { editor, File } from 'typora'
@@ -40,7 +40,7 @@ export type WorkspaceEvents = {
 }
 
 
-export class Workspace extends Events<WorkspaceEvents> {
+export class Workspace extends PublicEvents<WorkspaceEvents> {
 
   private _children: Component[] = []
 

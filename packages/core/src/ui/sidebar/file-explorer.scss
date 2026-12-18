@@ -1,3 +1,36 @@
 .file-tree-node.active>.file-node-background {
   border-left-width: var(--typ-indicator-width);
 }
+
+.typ-file-explorer-more {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: var(--typ-layer-left-sidebar);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: var(--side-bar-bg-color);
+  color: var(--control-text-color);
+  cursor: pointer;
+  transform: translateY(-50%);
+
+  &:hover {
+    color: var(--text-color);
+    background: var(--item-hover-bg-color);
+  }
+
+  &:active {
+    background: var(--active-toggle-btn-color);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 1px;
+  }
+}

@@ -166,13 +166,14 @@ export class WorkspaceRoot extends WorkspaceSplit {
         }))
 
       this.registry.register(
-        workspace.on('file-menu', ({ menu, path }) => {
-          menu.insertItemAfter('[data-action="open"]', item => {
-            item
-              .setKey('typ-split-right')
-              .setTitle(t.workspace.fileContextMenuSplitRight)
-              .onClick(_event => splitRight(path))
-          })
+        workspace.on('file-menu', ({ menu, path, kind }) => {
+          if (kind === 'file')
+            menu.insertItemAfter('[data-action="open"]', item => {
+              item
+                .setKey('typ-split-right')
+                .setTitle(t.workspace.fileContextMenuSplitRight)
+                .onClick(_event => splitRight(path))
+            })
         }))
 
       this.registry.register(

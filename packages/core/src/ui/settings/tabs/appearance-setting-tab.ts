@@ -1,9 +1,11 @@
+import { platform } from "src/common/constants"
 import { useService } from "src/common/service"
 import { SettingTab } from "../setting-tab"
 
 
 export type AppearanceSettings = {
   showNotSupportedFile: boolean
+  showFileExplorerMoreButton: boolean
   keepSearchResult: boolean
   showSearchResultFullPath: boolean
   advancedSearchMode: boolean
@@ -12,6 +14,7 @@ export type AppearanceSettings = {
 
 export const DEFAULT_APPEARANCE_SETTINGS: AppearanceSettings = {
   showNotSupportedFile: false,
+  showFileExplorerMoreButton: platform() === 'darwin',
   keepSearchResult: false,
   showSearchResultFullPath: false,
   advancedSearchMode: false,
@@ -47,6 +50,11 @@ export class AppearanceSettingTab extends SettingTab {
       setting.addName(t.showNotSupportedFile)
       setting.addDescription(t.showNotSupportedFileDesc)
       setting.addCheckbox({ settings, bindingKey: 'showNotSupportedFile' })
+    })
+    this.addSetting(setting => {
+      setting.addName(t.showFileExplorerMoreButton)
+      setting.addDescription(t.showFileExplorerMoreButtonDesc)
+      setting.addCheckbox({ settings, bindingKey: 'showFileExplorerMoreButton' })
     })
 
     this.addSettingTitle(t.search)
