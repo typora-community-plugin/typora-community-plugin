@@ -1,5 +1,23 @@
 # 更新日志
 
+## v2.10.107
+
+- **侧栏**
+  - feat(core/ui/sidebar/file-explorer): 文件管理新增悬停「更多」按钮，点击打开上下文菜单 [#127](https://github.com/typora-community-plugin/typora-community-plugin/issues/127)
+
+- **工作区**
+  - fix(core/io/vault): 修复保存未命名文档后标签标题仍为 Untitled 的问题 [#128](https://github.com/typora-community-plugin/typora-community-plugin/issues/128)
+
+- **设置**
+  - feat(core/ui/settings/tabs/plugin-manager): 「已安装插件」新增「打开插件目录」按钮，并支持屏幕阅读器播报更新与卸载进度 by @jprisant [#123](https://github.com/typora-community-plugin/typora-community-plugin/pull/123)
+  - feat(core/ui/settings/tabs/plugin-marketplace): 插件不支持当前平台时给出说明标签，平台图标补充无障碍名称 by @jprisant [#124](https://github.com/typora-community-plugin/typora-community-plugin/pull/124)
+  - feat(core/ui/settings/tabs/hotkey): 支持用键盘移除快捷键，录制完成后焦点移到新标签 by @jprisant [#125](https://github.com/typora-community-plugin/typora-community-plugin/pull/125)
+  - fix(core/ui/settings/modal): 按标签页而非名称定位导航项，修复同名插件设置页错乱与名称含引号时失效 by @jprisant [#126](https://github.com/typora-community-plugin/typora-community-plugin/pull/126)
+  - fix(core/ui/settings/tabs/plugin-manager): 忽略重复的更新与卸载点击，重绘后保留忙碌状态与搜索筛选 by @jprisant [#120](https://github.com/typora-community-plugin/typora-community-plugin/pull/120)
+  - fix(core/plugin): 更新前校验下载结果，替换文件后重新加载插件实例，超时更新中止并清理暂存目录
+  - refactor(core/ui/settings): 插件市场默认按名称排序，并显示「已安装」按钮
+  - refactor(core/plugin): 卸载插件失败时记录并弹出提示，移除失败保留插件以便重试
+
 ## v2.10.97
 
 - fix(core/io): 修复在 macOS 下无法加载插件的问题 by @tommy-amzn [#122](https://github.com/typora-community-plugin/typora-community-plugin/issues/122)

@@ -1,5 +1,23 @@
 # Changelog
 
+## v2.10.107
+
+- **Sidebar**
+  - feat(core/ui/sidebar/file-explorer): file explorer adds a hover "More" button; clicking it opens the context menu [#127](https://github.com/typora-community-plugin/typora-community-plugin/issues/127)
+
+- **Workspace**
+  - fix(core/io/vault): fix tab title still showing "Untitled" after saving an untitled document [#128](https://github.com/typora-community-plugin/typora-community-plugin/issues/128)
+
+- **Settings**
+  - feat(core/ui/settings/tabs/plugin-manager): add an "Open plugin folder" button to "Installed Plugins", with screen reader announcements for update and uninstall progress by @jprisant [#123](https://github.com/typora-community-plugin/typora-community-plugin/pull/123)
+  - feat(core/ui/settings/tabs/plugin-marketplace): show an explanatory label when a plugin does not support the current platform, and add accessible names to platform icons by @jprisant [#124](https://github.com/typora-community-plugin/typora-community-plugin/pull/124)
+  - feat(core/ui/settings/tabs/hotkey): support removing hotkeys via keyboard; focus moves to the new tag after recording completes by @jprisant [#125](https://github.com/typora-community-plugin/typora-community-plugin/pull/125)
+  - fix(core/ui/settings/modal): locate nav items by tab instead of name, fixing scrambled settings pages for plugins with the same name and failures when names contain quotes by @jprisant [#126](https://github.com/typora-community-plugin/typora-community-plugin/pull/126)
+  - fix(core/ui/settings/tabs/plugin-manager): ignore duplicate update and uninstall clicks, and preserve busy state and search filter after re-rendering by @jprisant [#120](https://github.com/typora-community-plugin/typora-community-plugin/pull/120)
+  - fix(core/plugin): validate download results before updating, reload plugin instances after replacing files, abort timed-out updates and clean up staging directories
+  - refactor(core/ui/settings): plugin marketplace sorts by name by default and shows the "Installed" button
+  - refactor(core/plugin): log and show a notice when plugin uninstall fails; keep the plugin on removal failure so it can be retried
+
 ## v2.10.97
 
 - fix(core/io): fix plugins failing to load on macOS. by @tommy-amzn [#122](https://github.com/typora-community-plugin/typora-community-plugin/issues/122)
