@@ -130,6 +130,7 @@
       "installToGlobalDesc": "Install to global",
       "installToVault": "Vault",
       "installToVaultDesc": "Install to vault",
+      "installed": "Installed",
       "readmeView": "README",
       "readmeViewDesc": "Download and render the README.md of this plugin repository.",
       "readmeCollapse": "Collapse",

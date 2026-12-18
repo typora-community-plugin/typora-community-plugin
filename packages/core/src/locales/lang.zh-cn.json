@@ -130,6 +130,7 @@
       "installToGlobalDesc": "安装到全局",
       "installToVault": "笔记库",
       "installToVaultDesc": "安装到笔记库",
+      "installed": "已安装",
       "readmeView": "介绍",
       "readmeViewDesc": "下载并渲染该插件仓库的 README.md。",
       "readmeCollapse": "收起",

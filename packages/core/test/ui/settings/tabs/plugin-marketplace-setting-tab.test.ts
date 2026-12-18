@@ -27,6 +27,7 @@ const t = {
   installToGlobalDesc: 'Install to global',
   installToVault: 'Vault',
   installToVaultDesc: 'Install to vault',
+  installed: 'Installed',
   readmeView: 'README',
   readmeViewDesc: 'README',
   readmeCollapse: 'Collapse',
@@ -95,6 +96,11 @@ function installButtons(el: HTMLElement) {
     .filter(b => b.title.startsWith('Install to'))
 }
 
+function installedButton(el: HTMLElement) {
+  return Array.from(el.querySelectorAll<HTMLButtonElement>('button'))
+    .find(b => b.textContent === 'Installed') ?? null
+}
+
 
 describe('PluginMarketplaceSettingTab platform support', () => {
 
@@ -128,17 +134,33 @@ describe('PluginMarketplaceSettingTab platform support', () => {
   it('still shows the reason for an unsupported plugin that is somehow installed', async () => {
     plugins.manifests.maconly = { id: 'maconly' }
     const { tab } = await createTab()
+    const el = row(tab, 'maconly')
 
-    expect(row(tab, 'maconly').querySelector('.typ-plugin-unsupported')).not.toBeNull()
+    expect(el.querySelector('.typ-plugin-unsupported')).not.toBeNull()
+    expect(installedButton(el)).toBeNull()
   })
 
-  it('shows neither install buttons nor a reason for an installed plugin it supports', async () => {
+  it('places the unsupported reason after the README button', async () => {
+    const { tab } = await createTab()
+    const controls = row(tab, 'maconly').querySelector('.typ-setting-controls.postfix')!
+
+    expect([...controls.children].map(el => el.className)).toEqual([
+      expect.stringContaining('typ-button'),
+      expect.stringContaining('typ-plugin-unsupported'),
+    ])
+  })
+
+  it('shows a disabled installed button for an installed plugin it supports', async () => {
     plugins.manifests.both = { id: 'both' }
     const { tab } = await createTab()
     const el = row(tab, 'both')
 
     expect(installButtons(el)).toHaveLength(0)
     expect(el.querySelector('.typ-plugin-unsupported')).toBeNull()
+    const button = installedButton(el)!
+    expect(button).not.toBeNull()
+    expect(button.textContent).toBe('Installed')
+    expect(button.disabled).toBe(true)
   })
 
   it('ignores unknown platform values instead of rendering fa-undefined', async () => {

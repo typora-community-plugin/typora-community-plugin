@@ -237,18 +237,27 @@ export class PluginMarketplaceSettingTab extends SettingTab {
 
       // Without a reason, a row with no install buttons looks like a display fault.
       if (!supportedPlatforms.includes(currentPlatform)) {
-        setting.addTag(format(t.unsupportedPlatform, [platformName(currentPlatform)]), el => {
-          el.classList.add('typ-plugin-unsupported')
-          // No known platform to list means no tooltip, rather than "supports only .".
-          if (supportedPlatforms.length > 0) {
-            el.title = format(t.unsupportedPlatformDesc, [
-              supportedPlatforms.map(platformName).join(', '),
-            ])
-          }
+        const el = document.createElement('div')
+        el.className = 'typ-tag typ-plugin-unsupported'
+        el.textContent = format(t.unsupportedPlatform, [platformName(currentPlatform)])
+        // Placed after the README button, unlike `addTag()` which prepends.
+        setting.controls.append(el)
+        // No known platform to list means no tooltip, rather than "supports only .".
+        if (supportedPlatforms.length > 0) {
+          el.title = format(t.unsupportedPlatformDesc, [
+            supportedPlatforms.map(platformName).join(', '),
+          ])
+        }
+        return
+      }
+      if (this.plugins.manifests[info.id]) {
+        setting.addButton(button => {
+          button.textContent = t.installed
+          button.classList.add('primary')
+          button.disabled = true
         })
         return
       }
-      if (this.plugins.manifests[info.id]) return
 
       setting.addButton(button => {
         button.innerHTML = '<span class="fa fa-cloud-download"></span> ' + t.installToGlobal
