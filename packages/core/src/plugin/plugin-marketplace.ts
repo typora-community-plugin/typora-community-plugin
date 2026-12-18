@@ -213,7 +213,7 @@ export class PluginMarketplace extends Events<{ 'stats:loaded'(): void }> {
       })
       .then(tmp => {
         stagedDir = tmp
-        return this.readStagedManifest(tmp, info.id, position)
+        return this.readStagedManifest(tmp, info.id)
       })
       .then(async manifest => {
         const dir = position === 'global'
@@ -221,9 +221,10 @@ export class PluginMarketplace extends Events<{ 'stats:loaded'(): void }> {
           : this.plugins.vaultPluginsDir
         const dest = path.join(dir, info.id)
         const backup = path.join(dir, `${info.id}.backup-${Date.now()}`)
-        const arePathsInsideRoot = isPathInside(dir, dest) && isPathInside(dir, backup)
-        assert(arePathsInsideRoot, t.invalidInfo)
         let backedUp = false
+
+        manifest.position = position
+        manifest.dir = dest
 
         await fs.mkdir(dir)
 
@@ -253,7 +254,7 @@ export class PluginMarketplace extends Events<{ 'stats:loaded'(): void }> {
         return manifest
       })
       .catch(async error => {
-        if (stagedDir) await this.discardTemp(stagedDir)
+        if (stagedDir) await fs.remove(stagedDir).catch(() => { })
         this.logger.error(error)
         Notice.error(error.message)
         throw error
@@ -264,7 +265,7 @@ export class PluginMarketplace extends Events<{ 'stats:loaded'(): void }> {
    * Read and validate a downloaded plugin's manifest, without touching anything
    * installed. Rejects when the archive is not the plugin that was requested.
    */
-  private readStagedManifest(tmp: string, id: string, position: PluginPosition) {
+  private readStagedManifest(tmp: string, id: string) {
     const t = this.i18n.t.pluginMarketplace
 
     return Promise.resolve()
@@ -273,19 +274,8 @@ export class PluginMarketplace extends Events<{ 'stats:loaded'(): void }> {
       .then(manifest => {
         const isSamePluginId = manifest?.id === id
         assert(isSamePluginId, t.idNotCorrect)
-
-        manifest.position = position
-        manifest.dir = path.join(
-          position === 'global' ? this.plugins.globalPluginsDir : this.plugins.vaultPluginsDir,
-          id,
-        )
         return manifest
       })
-  }
-
-  /** Drop a staged download once it can no longer be installed. */
-  private async discardTemp(tmp: string) {
-    await fs.remove(tmp).catch(() => { })
   }
 
   /** Remove the backup of the previous version after a successful replace. */
@@ -300,38 +290,32 @@ export class PluginMarketplace extends Events<{ 'stats:loaded'(): void }> {
   }
 }
 
+const BACKUP_DIR_RE = /\.backup-\d+$/
+
 /** Name of a temporary backup left behind by a plugin replacement. */
 export function isPluginBackupDir(dirname: string) {
-  return /\.backup-\d+$/.test(dirname)
+  return BACKUP_DIR_RE.test(dirname)
 }
 
 const PLUGIN_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
 const PLUGIN_REPO_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*\/[A-Za-z0-9][A-Za-z0-9._-]*$/
 const PLUGIN_VERSION_RE = /^[0-9A-Za-z][0-9A-Za-z.+_-]*$/
 
+function isSafeToken(value: string, pattern: RegExp) {
+  return typeof value === 'string'
+    && pattern.test(value)
+    && !value.includes('..')
+}
+
 function isValidPluginId(id: string) {
-  return typeof id === 'string'
-    && PLUGIN_ID_RE.test(id)
-    && !id.includes('..')
-    && !id.endsWith('.')
+  return isSafeToken(id, PLUGIN_ID_RE) && !id.endsWith('.')
 }
 
 function isValidPluginRepo(repo: string) {
-  return typeof repo === 'string'
-    && PLUGIN_REPO_RE.test(repo)
-    && repo.split('/').every(part => !part.includes('..') && !part.endsWith('.'))
+  return isSafeToken(repo, PLUGIN_REPO_RE)
+    && repo.split('/').every(part => !part.endsWith('.'))
 }
 
 function isValidPluginVersion(version: string) {
-  return typeof version === 'string'
-    && PLUGIN_VERSION_RE.test(version)
-    && !version.includes('..')
-}
-
-function isPathInside(parent: string, child: string) {
-  const rel = path.relative(parent, child)
-  return !!rel
-    && rel !== '..'
-    && !rel.startsWith(`..${path.sep}`)
-    && !path.isAbsolute(rel)
+  return isSafeToken(version, PLUGIN_VERSION_RE)
 }
