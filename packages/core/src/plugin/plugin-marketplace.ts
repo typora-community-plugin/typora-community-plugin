@@ -83,10 +83,10 @@ export class PluginMarketplace extends Events<{ 'stats:loaded'(): void }> {
       try {
         const list = await this.github.getJSON<PluginMarketInfo[]>(repo, branch, fileName);
         if (Array.isArray(list) && list.length > 0) {
-          this.pluginList = list.map(info => ({
-            ...info,
-            platforms: knownPlatforms(info.platforms),
-          }));
+          for (const info of list) {
+            info.platforms = knownPlatforms(info.platforms);
+          }
+          this.pluginList = list;
           return;
         }
         this.logger.warn(`Failed to load ${fileName}.`);

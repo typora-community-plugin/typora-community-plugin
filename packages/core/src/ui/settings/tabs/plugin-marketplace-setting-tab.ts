@@ -3,7 +3,7 @@ import { knownPlatforms, type Platform, platformName } from "src/common/platform
 import { useService } from "src/common/service"
 import { Downloader } from "src/net/net"
 import path from 'src/path'
-import type { PluginMarketInfo, PluginReadme } from "src/plugin/plugin-marketplace"
+import type { PluginMarketInfo, PluginReadme, PluginStat } from "src/plugin/plugin-marketplace"
 import { Notice } from "src/ui/components/notice"
 import { ExpandableSection } from "src/ui/settings/expandable-section"
 import { debounce, format } from "src/utils"
@@ -16,6 +16,8 @@ const platformIcons: Record<Platform, string> = {
   linux: 'linux',
   win32: 'windows',
 }
+
+const nameCollator = new Intl.Collator()
 
 /** Only rendered for known platforms, so every value is a constant here. */
 function platformIcon(p: Platform) {
@@ -131,6 +133,13 @@ export class PluginMarketplaceSettingTab extends SettingTab {
   private _loadPromise: Promise<void> | undefined
   private _pluginListVersion = 0
   private _sortField: 'updated' | 'downloads' | null = null
+  private _sorted: {
+    field: 'updated' | 'downloads' | null
+    source: PluginMarketInfo[]
+    stats: Record<string, PluginStat> | undefined
+    list: PluginMarketInfo[]
+  } | undefined
+  private _platformInfo = new WeakMap<PluginMarketInfo, { platforms: Platform[], icons: string }>()
 
   private loadPluginList() {
     const version = ++this._pluginListVersion
@@ -157,23 +166,50 @@ export class PluginMarketplaceSettingTab extends SettingTab {
 
   private renderPluginList(query: string = '') {
     query = query.toLowerCase()
-    const field = this._sortField
-    const list = this.marketplace.pluginList
+    const list = this.sortedPluginList()
       .filter(p => !query || (p.name.toLowerCase().includes(query) || p.description.toLowerCase().includes(query)))
 
+    list.forEach(p => this.renderPlugin(p))
+  }
+
+  private sortedPluginList(): PluginMarketInfo[] {
+    const field = this._sortField
+    const source = this.marketplace.pluginList
+    const stats = field ? this.marketplace.pluginStats : undefined
+    const cached = this._sorted
+
+    if (cached && cached.field === field && cached.source === source && cached.stats === stats) {
+      return cached.list
+    }
+
+    const list = [...source]
     if (field) {
       list.sort((a, b) => {
-        const sa = this.marketplace.pluginStats[a.id]
-        const sb = this.marketplace.pluginStats[b.id]
+        const sa = stats![a.id]
+        const sb = stats![b.id]
         return field === 'updated'
           ? (sb?.updated || 0) - (sa?.updated || 0)
           : (sb?.downloads || 0) - (sa?.downloads || 0)
       })
     } else {
-      list.sort((a, b) => (a.name || a.id).localeCompare(b.name || b.id))
+      list.sort((a, b) => nameCollator.compare(a.name || a.id, b.name || b.id))
     }
 
-    list.forEach(p => this.renderPlugin(p))
+    this._sorted = { field, source, stats, list }
+    return list
+  }
+
+  private platformInfo(info: PluginMarketInfo) {
+    let cached = this._platformInfo.get(info)
+    if (!cached) {
+      const platforms = knownPlatforms(info.platforms)
+      cached = {
+        platforms,
+        icons: platforms.length > 0 ? platforms.map(platformIcon).join(' ') : '',
+      }
+      this._platformInfo.set(info, cached)
+    }
+    return cached
   }
 
   private toggleSort(field: 'updated' | 'downloads') {
@@ -195,7 +231,7 @@ export class PluginMarketplaceSettingTab extends SettingTab {
 
   private renderPlugin(info: PluginMarketInfo) {
     const t = this.i18n.t.settingTabs.pluginMarketplace
-    const supportedPlatforms = knownPlatforms(info.platforms)
+    const { platforms: supportedPlatforms, icons: platformIconsHtml } = this.platformInfo(info)
     const currentPlatform = platform()
 
     this.addSetting(setting => {
@@ -219,8 +255,8 @@ export class PluginMarketplaceSettingTab extends SettingTab {
 
           downloads ? `<span class="typ-plugin-meta" title="${t.downloads}"><span class="fa fa-download"></span> ${downloads}</span>` : '',
 
-          supportedPlatforms.length > 0
-            ? `<span class="typ-plugin-meta">OS: ${supportedPlatforms.map(platformIcon).join(' ')}</span>`
+          platformIconsHtml
+            ? `<span class="typ-plugin-meta">OS: ${platformIconsHtml}</span>`
             : '',
         )
       })
