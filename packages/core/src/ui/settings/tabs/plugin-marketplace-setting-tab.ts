@@ -169,6 +169,8 @@ export class PluginMarketplaceSettingTab extends SettingTab {
           ? (sb?.updated || 0) - (sa?.updated || 0)
           : (sb?.downloads || 0) - (sa?.downloads || 0)
       })
+    } else {
+      list.sort((a, b) => (a.name || a.id).localeCompare(b.name || b.id))
     }
 
     list.forEach(p => this.renderPlugin(p))

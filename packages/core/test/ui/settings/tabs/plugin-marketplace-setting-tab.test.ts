@@ -101,6 +101,11 @@ function installedButton(el: HTMLElement) {
     .find(b => b.textContent === 'Installed') ?? null
 }
 
+function rowNames(tab: PluginMarketplaceSettingTab) {
+  return Array.from(tab.containerEl.querySelectorAll<HTMLElement>('.typ-plugin-item .typ-setting-name'))
+    .map(el => el.textContent!.trim())
+}
+
 
 describe('PluginMarketplaceSettingTab platform support', () => {
 
@@ -216,5 +221,32 @@ describe('PluginMarketplaceSettingTab platform support', () => {
 
     const reason = el.querySelector<HTMLElement>('.typ-plugin-unsupported')!
     expect(reason.title).toBe('This plugin supports only macOS, Linux.')
+  })
+})
+
+describe('PluginMarketplaceSettingTab sorting', () => {
+
+  it('sorts plugins by name ascending by default', async () => {
+    marketplace.pluginList = [plugin('zeta', ['win32']), plugin('alpha', ['win32']), plugin('beta', ['win32'])]
+    const { tab } = await createTab()
+
+    expect(rowNames(tab)).toEqual(['alpha', 'beta', 'zeta'])
+  })
+
+  it('falls back to name order after toggling a stat sort off', async () => {
+    marketplace.pluginList = [plugin('gamma', ['win32']), plugin('alpha', ['win32']), plugin('beta', ['win32'])]
+    marketplace.pluginStats = {
+      gamma: { updated: 200, downloads: 1, size: 1 },
+      alpha: { updated: 100, downloads: 3, size: 1 },
+      beta: { updated: 300, downloads: 2, size: 1 },
+    }
+    const { tab } = await createTab()
+    const sortButton = tab.containerEl.querySelector<HTMLButtonElement>('button[title="Sort by last update"]')!
+
+    sortButton.click()
+    expect(rowNames(tab)).toEqual(['beta', 'gamma', 'alpha'])
+
+    sortButton.click()
+    expect(rowNames(tab)).toEqual(['alpha', 'beta', 'gamma'])
   })
 })
