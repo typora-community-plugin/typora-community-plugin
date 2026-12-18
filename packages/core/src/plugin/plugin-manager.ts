@@ -8,7 +8,7 @@ import { debounced, format, TimeoutError, withTimeout } from 'src/utils'
 import * as versions from 'src/utils/versions'
 import type { Plugin } from "./plugin"
 import type { PluginManifest, PluginPosition } from "./plugin-manifest"
-import type { PluginMarketplace } from './plugin-marketplace'
+import { isPluginBackupDir, type PluginMarketplace } from './plugin-marketplace'
 
 
 /** Budget for the GitHub release lookup that decides whether an update exists. */
@@ -102,7 +102,9 @@ export class PluginManager {
       if (!exists) return []
 
       const dirnames = await fs.listDirs(pluginsPath)
-      return dirnames.map(dir => path.join(pluginsPath, dir))
+      return dirnames
+        .filter(dir => !isPluginBackupDir(dir))
+        .map(dir => path.join(pluginsPath, dir))
     }
     catch (error) {
       if (isCommandCancelled(error)) {
@@ -271,17 +273,14 @@ export class PluginManager {
 
     // The download is usually slower than the version check, so it gets a
     // longer budget. `installPlugin` reports its own failures, but not one
-    // raised by the race around it. Aborting the signal on timeout stops a
-    // late download from committing after a retry has already started.
-    const installController = new AbortController()
+    // raised by the race around it.
     return withTimeout(
-      marketplace.installPlugin(info, manifest.position!, installController.signal),
+      marketplace.installPlugin(info, manifest.position!),
       INSTALL_TIMEOUT_MS,
       t.updateTimeout
     )
       .catch(error => {
         if (error instanceof TimeoutError) {
-          installController.abort()
           this.logger.error(error)
           Notice.error(error.message)
         }

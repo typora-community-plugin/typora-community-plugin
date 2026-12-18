@@ -615,77 +615,67 @@ describe('PluginMarketplace.installPlugin()', () => {
     expect((market as any).plugins.manifests['test.plugin']).toBeUndefined()
   })
 
-  test('drops a late download after its signal is aborted and lets a retry install', async () => {
-    let resolveLate!: (value: string) => void
-    const github = makeGithub({
-      downloadThenUnzipToTemp: vi.fn()
-        .mockImplementationOnce(() => new Promise<string>(resolve => { resolveLate = resolve }))
-        .mockResolvedValueOnce('/tmp/retry'),
-    })
-    const market = makeMarketplace(github, 'en', {}, {
-      globalPluginsDir: '/global-plugins',
-      vaultPluginsDir: '/vault-plugins',
-    })
-    const plugins = (market as any).plugins
-    const original = { id: 'test.plugin', version: '1.0.0' }
-    plugins.manifests['test.plugin'] = original
-    const controller = new AbortController()
+  test('shares an in-flight install for the same plugin and position', async () => {
+    let resolveDownload!: (value: string) => void
+    const download = vi.fn()
+      .mockImplementationOnce(() => new Promise<string>(resolve => { resolveDownload = resolve }))
+      .mockResolvedValueOnce('/tmp/again')
+    const { market } = makeInstaller({ downloadThenUnzipToTemp: download })
 
-    const lateInstall = market.installPlugin(makePlugin(), 'global', controller.signal)
-    for (let i = 0; i < 5 && !github.downloadThenUnzipToTemp.mock.calls.length; i++) {
-      await Promise.resolve()
-    }
-    controller.abort()
-    resolveLate('/tmp/late')
+    const first = market.installPlugin(makePlugin(), 'global')
+    const second = market.installPlugin(makePlugin(), 'global')
 
-    await expect(lateInstall).rejects.toMatchObject({ name: 'AbortError' })
+    expect(second).toBe(first)
+    for (let i = 0; i < 5 && !download.mock.calls.length; i++) await Promise.resolve()
+    expect(download).toHaveBeenCalledTimes(1)
 
-    // The aborted download is discarded without touching the installed plugin
-    // or reporting a second error for the already-reported timeout.
-    expect(fs.remove).toHaveBeenCalledWith('/tmp/late')
-    expect(fs.remove).not.toHaveBeenCalledWith('/global-plugins/test.plugin')
-    expect(fs.mkdir).not.toHaveBeenCalled()
-    expect(fs.move).not.toHaveBeenCalled()
-    expect(plugins.manifests['test.plugin']).toBe(original)
-    expect((market as any).logger.error).not.toHaveBeenCalled()
-    expect(Notice.error).not.toHaveBeenCalled()
+    resolveDownload('/tmp/unzipped')
+    await first
 
-    // A retry with a fresh signal installs normally afterwards.
-    const retryController = new AbortController()
-    await market.installPlugin(makePlugin(), 'global', retryController.signal)
-    expect(fs.move).toHaveBeenCalledWith('/tmp/retry', '/global-plugins/test.plugin')
-    expect(plugins.manifests['test.plugin']).toMatchObject({
+    expect(fs.move).toHaveBeenCalledTimes(1)
+    expect((market as any).plugins.manifests['test.plugin']).toMatchObject({
       id: 'test.plugin',
       position: 'global',
       dir: '/global-plugins/test.plugin',
     })
+
+    // Once the in-flight install settles, a later install starts fresh.
+    await market.installPlugin(makePlugin(), 'global')
+    expect(download).toHaveBeenCalledTimes(2)
+    expect(fs.move).toHaveBeenCalledWith('/tmp/again', '/global-plugins/test.plugin')
   })
 
-  test('rolls back a replacement when aborted after moving the new folder', async () => {
+  test('waits for backup cleanup before resolving the install', async () => {
     vi.mocked(fs.isDirectory).mockResolvedValue(true)
-    const controller = new AbortController()
-    const calls: [string, string][] = []
-    vi.mocked(fs.move).mockImplementation(async (src: string, dest: string) => {
-      calls.push([src, dest])
-      if (src === '/tmp/unzipped') controller.abort()
-    })
+    let resolveTrash!: () => void
+    vi.mocked(fs.trash).mockImplementationOnce(() => new Promise<void>(resolve => {
+      resolveTrash = resolve
+    }))
     const { market } = makeInstaller()
-    const plugins = (market as any).plugins
-    const original = { id: 'test.plugin', version: '1.0.0' }
-    plugins.manifests['test.plugin'] = original
 
-    await expect(market.installPlugin(makePlugin(), 'global', controller.signal))
-      .rejects.toMatchObject({ name: 'AbortError' })
+    let settled = false
+    const install = market.installPlugin(makePlugin(), 'global').then(() => { settled = true })
+    await vi.waitFor(() => {
+      expect(fs.trash).toHaveBeenCalledTimes(1)
+    }, { interval: 1 })
 
-    const backup = calls[0][1]
-    expect(calls).toEqual([
-      ['/global-plugins/test.plugin', backup],
-      ['/tmp/unzipped', '/global-plugins/test.plugin'],
-      [backup, '/global-plugins/test.plugin'],
-    ])
-    expect(fs.remove).toHaveBeenCalledWith('/global-plugins/test.plugin')
-    expect(fs.trash).not.toHaveBeenCalled()
-    expect(plugins.manifests['test.plugin']).toBe(original)
+    expect(settled).toBe(false)
+
+    resolveTrash()
+    await install
+    expect(settled).toBe(true)
+  })
+
+  test('falls back to removing the backup when trash fails', async () => {
+    vi.mocked(fs.isDirectory).mockResolvedValue(true)
+    vi.mocked(fs.trash).mockRejectedValueOnce(new Error('trash unavailable'))
+    const { market } = makeInstaller()
+
+    await market.installPlugin(makePlugin(), 'global')
+
+    const backup = vi.mocked(fs.move).mock.calls[0][1]
+    expect(fs.trash).toHaveBeenCalledWith(backup)
+    expect(fs.remove).toHaveBeenCalledWith(backup)
     expect(Notice.error).not.toHaveBeenCalled()
   })
 

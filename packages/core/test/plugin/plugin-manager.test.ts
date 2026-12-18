@@ -266,6 +266,23 @@ describe('PluginManager manifests and lifecycle', () => {
     })
   })
 
+  test('loadManifests ignores leftover replacement backup directories', async () => {
+    const manager = createManager()
+    manager.globalPluginsDir = '/global-plugins'
+    vi.mocked(fs.listDirs).mockImplementation(async (dir: string) =>
+      dir === '/global-plugins' ? ['a', 'a.backup-1700000000000'] : [])
+    vi.mocked(fs.readTextSync).mockReturnValue(JSON.stringify(manifest({ id: 'a', version: '2.0.0' })))
+
+    await manager.loadManifests()
+
+    expect(manager.manifests.a).toMatchObject({
+      id: 'a',
+      version: '2.0.0',
+      dir: '/global-plugins/a',
+    })
+    expect(fs.readTextSync).toHaveBeenCalledTimes(1)
+  })
+
   test('skips directories that do not exist', async () => {
     const manager = createManager()
     manager.globalPluginsDir = ''
@@ -460,7 +477,6 @@ describe('PluginManager manifests and lifecycle', () => {
     expect(installPlugin).toHaveBeenCalledWith(
       expect.objectContaining({ id: ID }),
       'vault',
-      expect.any(AbortSignal),
     )
     // The install replaces the folder itself, so uninstalling first would only
     // delete the plugin before the download is known to be good.
@@ -586,14 +602,11 @@ describe('PluginManager manifests and lifecycle', () => {
     const manager = createManager()
     manager.manifests[ID] = manifest({ version: '1.0.0' })
     manager.enabledPlugins[ID] = true
-    let signal: AbortSignal | undefined
+    const installPlugin = vi.fn(() => new Promise(() => { }))
     manager.marketplace = {
       getPlugin: vi.fn(() => ({ id: ID, repo: 'a/b' })),
       getPluginNewestVersion: vi.fn(async () => '2.0.0'),
-      installPlugin: vi.fn((_info: any, _position: any, nextSignal?: AbortSignal) => {
-        signal = nextSignal
-        return new Promise(() => { })
-      }),
+      installPlugin,
     } as any
 
     const update = manager.updatePlugin(ID)
@@ -601,10 +614,7 @@ describe('PluginManager manifests and lifecycle', () => {
     vi.advanceTimersByTime(180_000)
 
     await expect(update).rejects.toThrow('update timed out')
-    // The underlying install is told to stop so a late download cannot
-    // overwrite the result of a retry.
-    expect(signal).toBeDefined()
-    expect(signal?.aborted).toBe(true)
+    expect(installPlugin).toHaveBeenCalledWith(expect.objectContaining({ id: ID }), 'global')
     // The success Notice must not fire for an install that never finished.
     expect(Notice.success).not.toHaveBeenCalled()
     expect(Notice.error).toHaveBeenCalledTimes(1)
@@ -613,18 +623,16 @@ describe('PluginManager manifests and lifecycle', () => {
     expect(manager.manifests[ID]).toBeDefined()
   })
 
-  test('updatePlugin gives a retry a fresh signal after aborting the timed-out install', async () => {
+  test('updatePlugin can retry with a fresh install after a timeout', async () => {
     const manager = createManager()
     manager.manifests[ID] = manifest({ version: '1.0.0' })
     manager.enabledPlugins[ID] = true
-    const signals: AbortSignal[] = []
     let resolveRetry!: () => void
     let calls = 0
     manager.marketplace = {
       getPlugin: vi.fn(() => ({ id: ID, repo: 'a/b' })),
       getPluginNewestVersion: vi.fn(async () => '2.0.0'),
-      installPlugin: vi.fn((_info: any, _position: any, signal: AbortSignal) => {
-        signals.push(signal)
+      installPlugin: vi.fn(() => {
         if (++calls === 1) return new Promise(() => { })
         return new Promise<void>(resolve => { resolveRetry = resolve })
       }),
@@ -635,14 +643,10 @@ describe('PluginManager manifests and lifecycle', () => {
     for (let i = 0; i < 5; i++) await Promise.resolve()
     vi.advanceTimersByTime(180_000)
     await expect(first).rejects.toThrow('update timed out')
-    expect(signals).toHaveLength(1)
-    expect(signals[0].aborted).toBe(true)
 
     const retry = manager.updatePlugin(ID)
-    for (let i = 0; i < 5 && signals.length < 2; i++) await Promise.resolve()
-    expect(signals).toHaveLength(2)
-    expect(signals[1]).not.toBe(signals[0])
-    expect(signals[1].aborted).toBe(false)
+    for (let i = 0; i < 5 && calls < 2; i++) await Promise.resolve()
+    expect(calls).toBe(2)
 
     resolveRetry()
     await retry

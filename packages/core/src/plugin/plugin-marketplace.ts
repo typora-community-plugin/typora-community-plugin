@@ -31,6 +31,7 @@ export class PluginMarketplace extends Events<{ 'stats:loaded'(): void }> {
   pluginStats: Record<string, PluginStat> = {}
 
   private _readmeCache = new Map<string, Promise<PluginReadme | undefined>>()
+  private _installing = new Map<string, Promise<PluginManifest>>()
 
   get isLoaded() {
     return !!this.pluginList.length
@@ -183,53 +184,53 @@ export class PluginMarketplace extends Events<{ 'stats:loaded'(): void }> {
    * failure therefore leaves an existing plugin exactly as it was, which is what
    * lets `PluginManager.updatePlugin()` retry after a bad download.
    */
-  installPlugin(info: PluginMarketInfo, position: PluginPosition, signal?: AbortSignal) {
+  installPlugin(info: PluginMarketInfo, position: PluginPosition): Promise<PluginManifest> {
+    const key = `${position}:${info.id}`
+    const running = this._installing.get(key)
+    if (running) return running
+
+    let install!: Promise<PluginManifest>
+    install = this._installPlugin(info, position).finally(() => {
+      if (this._installing.get(key) === install) this._installing.delete(key)
+    })
+    this._installing.set(key, install)
+    return install
+  }
+
+  private _installPlugin(info: PluginMarketInfo, position: PluginPosition): Promise<PluginManifest> {
     let stagedDir: string | undefined
 
     return this.getPluginNewestVersion(info)
       .then(version => this.github.downloadThenUnzipToTemp(info.repo, version, 'plugin.zip'))
       .then(tmp => {
         stagedDir = tmp
-        throwIfAborted(signal)
         return this.readStagedManifest(tmp, info.id, position)
       })
       // Only past validation does the install touch the destination.
       .then(async manifest => {
-        throwIfAborted(signal)
-
         const dir = position === 'global'
           ? this.plugins.globalPluginsDir
           : this.plugins.vaultPluginsDir
         const dest = path.join(dir, info.id)
         const backup = path.join(dir, `${info.id}.backup-${Date.now()}`)
         let backedUp = false
-        let movedNew = false
 
         await fs.mkdir(dir)
 
         try {
-          throwIfAborted(signal)
           if (await fs.isDirectory(dest).catch(() => false)) {
-            throwIfAborted(signal)
             await fs.move(dest, backup)
             backedUp = true
           }
-          throwIfAborted(signal)
           await fs.move(stagedDir!, dest)
-          movedNew = true
-          // The staging folder is gone once moved; only its new location is
-          // left to roll back if a timeout lands before the manifest is kept.
           stagedDir = undefined
-          throwIfAborted(signal)
           this.plugins.manifests[manifest.id] = manifest
         }
         catch (error) {
-          if (movedNew || backedUp) {
+          if (backedUp) {
             // A failed move may have left a partial destination; clear it so
             // the old folder can be restored in its place.
             await fs.remove(dest).catch(() => { })
-          }
-          if (backedUp) {
             await fs.move(backup, dest).catch(restoreError => {
               this.logger.error(restoreError)
             })
@@ -237,15 +238,13 @@ export class PluginMarketplace extends Events<{ 'stats:loaded'(): void }> {
           throw error
         }
 
-        if (backedUp) this.cleanupBackup(backup)
+        if (backedUp) await this.cleanupBackup(backup)
 
         return manifest
       })
       .catch(async error => {
         // A staged download that never reached the move is ours to discard.
         if (stagedDir) await this.discardTemp(stagedDir)
-        // The caller already reported the timeout that aborted this install.
-        if (signal?.aborted) throw error
         this.logger.error(error)
         Notice.error(error.message)
         throw error
@@ -282,20 +281,18 @@ export class PluginMarketplace extends Events<{ 'stats:loaded'(): void }> {
   }
 
   /** Remove the backup of the previous version after a successful replace. */
-  private cleanupBackup(backup: string) {
-    fs.trash(backup)
-      .catch(error => {
-        this.logger.error(error)
-        return fs.remove(backup)
-      })
-      .catch(() => { })
+  private async cleanupBackup(backup: string) {
+    try {
+      await fs.trash(backup)
+    }
+    catch (error) {
+      this.logger.error(error)
+      await fs.remove(backup).catch(() => { })
+    }
   }
 }
 
-function throwIfAborted(signal?: AbortSignal) {
-  if (!signal?.aborted) return
-
-  const error = new Error('Plugin installation aborted')
-  error.name = 'AbortError'
-  throw error
+/** Name of a temporary backup left behind by a plugin replacement. */
+export function isPluginBackupDir(dirname: string) {
+  return /\.backup-\d+$/.test(dirname)
 }
