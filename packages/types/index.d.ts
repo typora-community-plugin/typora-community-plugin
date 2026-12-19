@@ -634,7 +634,10 @@ interface File {
 
   /** @since Typora v0.9.x */
   backupDocumentSnap(): Promise<void>
-  /** @since Typora v0.9.x */
+  /**
+   * @since Typora v0.9.x
+   * @since Typora v0.11.x it is async and accepts `sync`.
+   */
   backupWindow(sync?: boolean): Promise<any>
   /** @since Typora v0.9.x */
   bindMenu(): void
@@ -656,7 +659,10 @@ interface File {
   editActive(elem?: Element | null): void
   /** @since Typora v0.9.x */
   exitOversize(): void
-  /** @since Typora v0.9.x */
+  /**
+   * @since Typora v0.9.x
+   * @param force Added in Typora v0.11.x.
+   */
   freshLock(locked?: boolean, force?: boolean): void
   /** @since Typora v0.9.x */
   freshMenu(force?: boolean): void
@@ -692,11 +698,14 @@ interface File {
   isTextBundle(): boolean
   /** @since Typora v1.7.x */
   isTextPack(): boolean
-  /** @since Typora v1.1.x */
+  /**
+   * @since Typora v1.1.x
+   * @param isOutDated Added in Typora v1.14.x.
+   */
   loadFile(filePath?: string | null, isSwitchDoc?: boolean, data?: any, isOutDated?: boolean): Promise<void>
   /**
    * @since Typora v0.9.x
-   * @deprecated in Typora v1.2.x, use {@link File.loadFile} instead.
+   * @deprecated Removed in Typora v1.1.x, use {@link File.loadFile} instead.
    */
   loadInitData(): void
   /** @since Typora v0.9.x */
@@ -714,15 +723,24 @@ interface File {
   onFileOpened(): void
   /** @since Typora v0.9.x */
   onMetaDataChanged(delay?: boolean): void
-  /** @since Typora v0.9.x */
+  /**
+   * @since Typora v0.9.x
+   * @deprecated Removed in Typora v1.1.x.
+   */
   onSwitchDocumentTarget(...args: any[]): void
   /** @since Typora v0.9.x */
   pasteAsPlainText(): void
-  /** @since Typora v0.9.x */
+  /**
+   * @since Typora v0.9.x
+   * @since Typora v0.11.x it is async and accepts `moved`, `stat`, and `filePath`.
+   */
   presentedItemChanged(moved?: boolean, stat?: any, filePath?: string): Promise<void>
   /** @since Typora v1.1.x */
   readContentFrom(filePath?: string, fileEncode?: string): Promise<[success: boolean, data: string | Error, encoding?: string, buffer?: any]>
-  /** @since Typora v0.9.x */
+  /**
+   * @since Typora v0.9.x
+   * @param options Added in Typora v1.13.x.
+   */
   readOption(options?: any): void
   /** @since Typora v0.9.x */
   recoverFromBackup(backup?: any): boolean
@@ -753,13 +771,24 @@ interface File {
   saveAsUseNode(filePath: string, opts?: any): Promise<any>
   /** @since Typora v0.9.x */
   saveUseNode(saveAs?: boolean, noDialog?: boolean): Promise<any>
+  /**
+   * @since Typora v1.1.x
+   * @deprecated Typora v1.8.x, the third parameter is no longer used.
+   */
+  saveUseNode(saveAs?: boolean, noDialog?: boolean, skipLoadingCheck?: boolean): Promise<any>
   /** @since Typora v0.11.x */
   scheduleBackupWindow(): void
-  /** @since Typora v0.9.x */
+  /**
+   * @since Typora v0.9.x
+   * @deprecated Removed in Typora v1.1.x.
+   */
   setAndApplyMountFolder(path: string): void
   /** @since Typora v0.9.x */
   setCanCollapsePinnedOutline(enabled: boolean): void
-  /** @since Typora v0.9.x */
+  /**
+   * @since Typora v0.9.x
+   * @since Typora v1.4.x it is async and returns a Promise.
+   */
   setContent(content: string, force?: boolean): Promise<void>
   /** @since Typora v0.9.x */
   setConvertSmartOnRender(enabled: boolean): void
@@ -1033,6 +1062,7 @@ interface Editor {
   /**
    * Get current note's markdown string.
    * @since Typora v0.9.x
+   * @since Typora v0.11.x. The optional trailing-newline trim parameter of Typora v0.9.x was removed.
    */
   getMarkdown(): string
 
@@ -1126,12 +1156,12 @@ interface Editor {
 
   /**
    * @since Typora v0.9.x
-   * @deprecated in Typora v1.2.x, use {@link Editor.tryOpenUrl} instead.
+   * @deprecated Removed in Typora v1.1.x, use {@link Editor.tryOpenUrl} instead.
    */
   tryOpenUrl_(url: string, param1?: boolean): void
   /**
    * @param url relative file path or web url
-   * @since Typora v1.2.x
+   * @since Typora v1.1.x
    */
   tryOpenUrl(url: string, param1?: boolean): void
 
@@ -1251,8 +1281,11 @@ interface MarkParser {
 interface MathInline {
   /** @since Typora v0.9.x */
   onLeaveDocument(): void
-  /** @since Typora v0.9.x */
-  renderAll(param0?: boolean): Promise<void> | void
+  /**
+   * @since Typora v0.9.x
+   * @since Typora v0.11.x it is async and accepts more parameters.
+   */
+  renderAll(param0?: boolean, param1?: Document | Element, param2?: boolean, param3?: boolean): Promise<void> | void
   /** @since Typora v0.9.x */
   renderInToc(): void
   /** @since Typora v0.9.x */
@@ -1280,7 +1313,10 @@ interface MathBlock {
   copyAsMathML(...args: any[]): void
   /** @since Typora v0.9.x */
   copyAsTex(...args: any[]): void
-  /** @since Typora v0.9.x */
+  /**
+   * @since Typora v0.9.x
+   * @since Typora v0.11.x it is async and returns a Promise.
+   */
   forceRefresh(): Promise<any> | undefined
   /** @since Typora v0.11.x */
   isMathJaxReady(): boolean
@@ -1450,13 +1486,17 @@ export interface Diagram {
 
   /**
    * Build the `.md-diagram-panel` of the diagram codeblock and start preview.
+   * @since Typora v0.9.x
+   * @since Typora v1.5.x it is async and returns a Promise.
    */
-  startPreview(cid: string, ...args: any[]): any
+  startPreview(cid: string, ...args: any[]): Promise<any>
 
   /**
    * Update the diagram preview of the codeblock `cid`.
+   * @since Typora v0.9.x
+   * Since Typora v1.5.x it is async and returns a Promise.
    */
-  updateDiagram(cid: string, ...args: any[]): any
+  updateDiagram(cid: string, ...args: any[]): Promise<any>
 }
 
 export interface DiagramClass {
@@ -1569,7 +1609,14 @@ interface EditHelper {
 }
 
 interface Export {
+  /**
+   * @since Typora v0.9.x
+   */
   exportToHTML(options: any): string
+  /**
+   * @since Typora v0.11.x it is async and returns a Promise.
+   */
+  exportToHTML(options: any): Promise<string>
 }
 
 export interface Fences {
@@ -1710,7 +1757,10 @@ interface Library {
   /** @since Typora v1.14.x */
   _lastFileItem: HTMLElement | null | undefined
 
-  /** @since Typora v1.1.x */
+  /**
+   * @since Typora v1.1.x
+   * @param param1 Added in Typora v1.14.x.
+   */
   doSwitchByNode(filepath: string, param1?: boolean): Promise<void>
   /** @since Typora v0.9.x */
   registerBridge(): void
@@ -1764,6 +1814,7 @@ interface Library {
   /**
    * @param normalizedPath If path are not normalized, it may judge as different vault and open a new window to load the file.
    * @param callback When it call, writting area DOM is not prepared
+   * @param asMarkdown Added in Typora v1.14.x.
    * @since Typora v0.9.x
    */
   openFile(normalizedPath: string, callback?: (success?: boolean) => void, asMarkdown?: boolean): void

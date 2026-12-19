@@ -13,16 +13,24 @@ export class ExportManager {
       const { postProcessor } = useService('markdown-editor')
 
       decorate.returnValue(editor.export, 'exportToHTML', (args, html) => {
-        postProcessor.processAllCodeblock()
+        const processHtml = (html: string) => {
+          postProcessor.processAllCodeblock()
 
-        const doc = new DOMParser().parseFromString(html, 'text/html')
-        const ctx: HtmlExportContext = {
-          type: 'html',
-          html,
-          doc,
+          const doc = new DOMParser().parseFromString(html, 'text/html')
+          const ctx: HtmlExportContext = {
+            type: 'html',
+            html,
+            doc,
+          }
+          this._processHtml(ctx)
+          return `<!DOCTYPE HTML>\n${doc.documentElement.outerHTML}`
         }
-        this._processHtml(ctx)
-        return `<!DOCTYPE HTML>\n${doc.documentElement.outerHTML}`
+
+        return typeof html === 'string'
+          // for Typora v0.9.x
+          ? processHtml(html)
+          // for Typora v0.11.x
+          : html.then(processHtml)
       })
     })
   }
