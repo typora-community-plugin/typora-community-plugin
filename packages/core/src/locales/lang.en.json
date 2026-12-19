@@ -7,7 +7,8 @@
   },
   "config": {
     "commandUseGlobalConfig": "Use global settings (remove `.typora` from vault)",
-    "commandUseVaultConfig": "Use vault settings (add `.typora` to vault)"
+    "commandUseVaultConfig": "Use vault settings (add `.typora` to vault)",
+    "commandOpenConfigDir": "Open config directory"
   },
   "net": {
     "downloadTimeout": "Downloading timed out. Please try again later.",

@@ -3,6 +3,7 @@ import { Events } from "src/common/events"
 import { useService } from "src/common/service"
 import fs from "src/io/fs/filesystem"
 import path from "src/path"
+import { Notice } from "src/ui/components/notice"
 import type { DisposeFunc } from "src/utils/types"
 
 
@@ -14,7 +15,7 @@ export type ConfigEvents = {
 export class ConfigRepository extends Events<ConfigEvents> {
 
   private _isUsingGlobalConfig = true
-  private _disposeCommand: DisposeFunc
+  private _disposeCommands: DisposeFunc[] = []
 
   private _configDir: string
   private _ensuredDirs = new Set<string>()
@@ -66,27 +67,13 @@ export class ConfigRepository extends Events<ConfigEvents> {
 
   private useGlobalConfig() {
     if (this._configDir === globalConfigDir()) return
-    this._disposeCommand?.()
+    this._disposeRegisteredCommands()
 
     this._ensuredDirs.clear()
     this._configDir = globalConfigDir()
     this._isUsingGlobalConfig = true
 
-    this.once('switch', () => {
-      // Cannot switch to a vault-local config without a vault.
-      if (!this.vault.path) return
-
-      const commands = useService('command-manager')
-      const i18n = useService('i18n')
-      if (!commands || !i18n) return
-
-      this._disposeCommand = commands.register({
-        id: 'config:vault',
-        title: i18n.t.config.commandUseVaultConfig,
-        scope: 'global',
-        callback: () => this.useVaultConfig(),
-      })
-    })
+    this.once('switch', () => this._registerCommands())
 
     this.emit('switch')
   }
@@ -95,27 +82,13 @@ export class ConfigRepository extends Events<ConfigEvents> {
     if (!this.vault.path) return
 
     if (this._configDir === this.vault.configDir) return
-    this._disposeCommand?.()
+    this._disposeRegisteredCommands()
 
     this._ensuredDirs.clear()
     this._configDir = this.vault.configDir
     this._isUsingGlobalConfig = false
 
-    this.once('switch', () => {
-      const commands = useService('command-manager')
-      const i18n = useService('i18n')
-      if (!commands || !i18n) return
-
-      this._disposeCommand = commands.register({
-        id: 'config:global',
-        title: i18n.t.config.commandUseGlobalConfig,
-        scope: 'global',
-        callback: () => {
-          this.useGlobalConfig()
-          fs.remove(this.vault.configDir)
-        },
-      })
-    })
+    this.once('switch', () => this._registerCommands())
 
     fs.isDirectory(this.vault.configDir)
       .catch(() => false)
@@ -126,6 +99,65 @@ export class ConfigRepository extends Events<ConfigEvents> {
       )
       .catch(error => this.logger.warn(`Failed to prepare config directory "${this.vault.configDir}".`, error))
       .then(() => this.emit('switch'))
+  }
+
+  private _disposeRegisteredCommands() {
+    this._disposeCommands.forEach(dispose => dispose())
+    this._disposeCommands = []
+  }
+
+  private _registerCommands() {
+    const commands = useService('command-manager')
+    const i18n = useService('i18n')
+    if (!commands || !i18n) return
+
+    this._disposeCommands.push(
+      commands.register({
+        id: 'config:open-dir',
+        title: i18n.t.config.commandOpenConfigDir,
+        scope: 'global',
+        callback: () => this.openConfigDir(),
+      }))
+
+    if (this._isUsingGlobalConfig) {
+      // Cannot switch to a vault-local config without a vault.
+      if (this.vault.path) {
+        this._disposeCommands.push(
+          commands.register({
+            id: 'config:vault',
+            title: i18n.t.config.commandUseVaultConfig,
+            scope: 'global',
+            callback: () => this.useVaultConfig(),
+          }))
+      }
+    }
+    else {
+      this._disposeCommands.push(
+        commands.register({
+          id: 'config:global',
+          title: i18n.t.config.commandUseGlobalConfig,
+          scope: 'global',
+          callback: () => {
+            this.useGlobalConfig()
+            fs.remove(this.vault.configDir)
+          },
+        }))
+    }
+  }
+
+  /**
+   * Open the active config directory in the system file manager.
+   */
+  private openConfigDir() {
+    const dir = this.configDir
+    fs.isDirectory(dir)
+      .catch(() => false)
+      .then(exists => exists ? undefined : fs.mkdir(dir))
+      .then(() => fs.openFolder(dir))
+      .catch(error => {
+        this.logger.error(`Failed to open config directory "${dir}".`, error)
+        Notice.error(error instanceof Error ? error.message : String(error))
+      })
   }
 
   /**

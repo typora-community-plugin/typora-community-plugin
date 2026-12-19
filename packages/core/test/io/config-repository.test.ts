@@ -9,15 +9,19 @@ const fsMock = {
   remove: vi.fn(async () => { }),
   readText: vi.fn(async () => ''),
   writeText: vi.fn(async () => { }),
+  openFolder: vi.fn(async () => { }),
 }
 
 const logger = { debug() { }, info() { }, warn() { }, error() { } }
 
 let ConfigRepository: typeof import('src/io/config-repository').ConfigRepository
+let registerService: typeof import('src/common/service').registerService
+let useService: typeof import('src/common/service').useService
 
 
 beforeAll(async () => {
   await vi.doMock('src/io/fs/filesystem', () => ({ default: fsMock }))
+  ;({ registerService, useService } = await import('src/common/service'))
   ;({ ConfigRepository } = await import('src/io/config-repository'))
 })
 
@@ -29,6 +33,17 @@ beforeEach(() => {
   fsMock.mkdir.mockResolvedValue(undefined)
   fsMock.copy.mockResolvedValue(undefined)
   fsMock.remove.mockResolvedValue(undefined)
+  fsMock.openFolder.mockResolvedValue(undefined)
+  registerService('i18n', () => ({
+    locale: 'en',
+    t: {
+      config: {
+        commandOpenConfigDir: 'Open config directory',
+        commandUseGlobalConfig: 'Use global settings',
+        commandUseVaultConfig: 'Use vault settings',
+      },
+    },
+  } as any))
 })
 
 
@@ -37,6 +52,10 @@ function createRepo(vault: { path: string, configDir: string }) {
     ...vault,
     on: vi.fn(() => vi.fn()),
   } as any)
+}
+
+function flushTasks() {
+  return new Promise(resolve => setTimeout(resolve, 0))
 }
 
 
@@ -76,6 +95,41 @@ describe('ConfigRepository', () => {
     expect(fsMock.isDirectory).toHaveBeenCalledWith('/vault/.typora')
     expect(repo.isUsingGlobalConfig).toBe(false)
     expect(repo.configDir).toBe('/vault/.typora')
+  })
+
+  it('registers a command that opens the active config directory', async () => {
+    fsMock.isDirectory.mockResolvedValue(true)
+    createRepo({ path: '/vault', configDir: '/vault/.typora' })
+    await flushTasks()
+
+    const commands = useService('command-manager') as any
+    const registered = commands.register.mock.calls.map(([cmd]: any[]) => cmd)
+    const openDir = registered.find((cmd: any) => cmd.id === 'config:open-dir')
+    expect(openDir).toBeDefined()
+
+    openDir.callback()
+    await flushTasks()
+
+    expect(fsMock.mkdir).not.toHaveBeenCalled()
+    expect(fsMock.openFolder).toHaveBeenCalledWith('/vault/.typora')
+  })
+
+  it('creates the config directory before opening it when missing', async () => {
+    fsMock.isDirectory.mockResolvedValue(false)
+    const repo = createRepo({ path: '/vault', configDir: '/vault/.typora' })
+    await flushTasks()
+
+    const commands = useService('command-manager') as any
+    const openDir = commands.register.mock.calls
+      .map(([cmd]: any[]) => cmd)
+      .find((cmd: any) => cmd.id === 'config:open-dir')!
+    expect(repo.isUsingGlobalConfig).toBe(true)
+
+    openDir.callback()
+    await flushTasks()
+
+    expect(fsMock.mkdir).toHaveBeenCalledWith(repo.configDir)
+    expect(fsMock.openFolder).toHaveBeenCalledWith(repo.configDir)
   })
 
   it('does not write config content that is already on disk', async () => {

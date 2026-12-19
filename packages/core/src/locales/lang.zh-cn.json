@@ -7,7 +7,8 @@
   },
   "config": {
     "commandUseGlobalConfig": "使用全局设置 (从本地删除 `.typora`)",
-    "commandUseVaultConfig": "使用本地设置 (添加 `.typora` 到本地)"
+    "commandUseVaultConfig": "使用本地设置 (添加 `.typora` 到本地)",
+    "commandOpenConfigDir": "打开配置目录"
   },
   "net": {
     "downloadTimeout": "下载超时，请稍后重试。",
