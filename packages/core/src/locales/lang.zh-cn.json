@@ -215,6 +215,9 @@
       "noFile": "无打开文件"
     }
   },
+  "statusBar": {
+    "commandToggle": "切换状态栏"
+  },
   "workspace": {
     "commandSplitRight": "Workspace: 右侧打开窗格",
     "commandSplitDown": "Workspace: 下方打开窗格",

@@ -26,6 +26,8 @@ export class StatusBar extends Component {
   constructor(
     private settings = useService('settings'),
     private _platform = platform(),
+    private commands = useService('command-manager'),
+    private i18n = useService('i18n'),
   ) {
     super()
   }
@@ -37,6 +39,14 @@ export class StatusBar extends Component {
     footer.className = 'ty-footer typ-statusbar'
     document.body.appendChild(footer)
     this.footerEl = footer
+
+    this.register(
+      this.commands.register({
+        id: 'core.statusbar:toggle',
+        title: this.i18n.t.statusBar.commandToggle,
+        scope: 'global',
+        callback: () => this.toggle(),
+      }))
 
     this._enabled = this.settings.get('showStatusBar') !== false
     this.register(
@@ -61,6 +71,10 @@ export class StatusBar extends Component {
     this.footerEl?.remove()
     this.footerEl = null
     document.body.classList.remove('typ-statusbar--shown')
+  }
+
+  toggle() {
+    this.settings.set('showStatusBar', !this._enabled)
   }
 
   private _sync() {

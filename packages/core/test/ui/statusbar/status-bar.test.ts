@@ -10,19 +10,39 @@ let changeListener: ChangeListener | undefined
 let settings: {
   get: ReturnType<typeof vi.fn>
   onChange: ReturnType<typeof vi.fn>
+  set: ReturnType<typeof vi.fn>
 }
+let commands: {
+  register: ReturnType<typeof vi.fn>
+}
+let registeredCommand: any
+
+const i18n = {
+  t: { statusBar: { commandToggle: 'Toggle Status Bar' } },
+} as any
 
 const flush = () => new Promise(resolve => setTimeout(resolve, 0))
 
 beforeEach(() => {
   enabled = true
   changeListener = undefined
+  registeredCommand = undefined
   document.body.className = ''
   document.body.innerHTML = ''
   settings = {
     get: vi.fn(() => enabled),
+    set: vi.fn((_key: string, value: boolean) => {
+      enabled = value
+      changeListener?.('showStatusBar', value)
+    }),
     onChange: vi.fn((_key: string, listener: ChangeListener) => {
       changeListener = listener
+      return () => { }
+    }),
+  }
+  commands = {
+    register: vi.fn((command: any) => {
+      registeredCommand = command
       return () => { }
     }),
   }
@@ -34,7 +54,7 @@ afterEach(() => {
 })
 
 function createFeature(platform: 'darwin' | 'win32' | 'linux' = 'darwin') {
-  return new StatusBar(settings as any, platform)
+  return new StatusBar(settings as any, platform, commands as any, i18n)
 }
 
 function setEnabled(value: boolean) {
@@ -118,6 +138,32 @@ describe('StatusBar (macOS fallback)', () => {
     expect(feature.footerEl).toBeNull()
     expect(document.querySelector('footer.ty-footer.typ-statusbar')).toBeNull()
     expect(document.body.classList.contains('typ-statusbar--shown')).toBe(false)
+    expect(commands.register).not.toHaveBeenCalled()
+
+    feature.unload()
+  })
+
+  it('registers a macOS command that toggles the status bar setting', async () => {
+    const feature = createFeature()
+    feature.load()
+    feature.footerEl!.appendChild(document.createElement('div'))
+    await flush()
+
+    expect(commands.register).toHaveBeenCalledTimes(1)
+    expect(registeredCommand).toMatchObject({
+      id: 'core.statusbar:toggle',
+      title: 'Toggle Status Bar',
+      scope: 'global',
+    })
+    expect(document.body.classList.contains('typ-statusbar--shown')).toBe(true)
+
+    registeredCommand.callback()
+    expect(settings.set).toHaveBeenLastCalledWith('showStatusBar', false)
+    expect(document.body.classList.contains('typ-statusbar--shown')).toBe(false)
+
+    registeredCommand.callback()
+    expect(settings.set).toHaveBeenLastCalledWith('showStatusBar', true)
+    expect(document.body.classList.contains('typ-statusbar--shown')).toBe(true)
 
     feature.unload()
   })

@@ -215,6 +215,9 @@
       "noFile": "Keine Datei ist geöffnet."
     }
   },
+  "statusBar": {
+    "commandToggle": "Statusleiste umschalten"
+  },
   "workspace": {
     "commandSplitRight": "Arbeitsbereich: Rechts teilen",
     "commandSplitDown": "Arbeitsbereich: Unten teilen",

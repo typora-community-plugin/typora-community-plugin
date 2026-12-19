@@ -215,6 +215,9 @@
       "noFile": "No file is open."
     }
   },
+  "statusBar": {
+    "commandToggle": "Toggle Status Bar"
+  },
   "workspace": {
     "commandSplitRight": "Workspace: Split right",
     "commandSplitDown": "Workspace: Split down",
