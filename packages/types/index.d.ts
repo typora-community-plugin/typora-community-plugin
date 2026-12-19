@@ -2,17 +2,76 @@
 import type * as OriginalCodeMirror from "codemirror"
 
 export declare var _options: {
-  /** access in Windows & Linux */
+  /**
+   * access in Windows & Linux
+   * @since Typora v0.9.x
+   */
   appLocale: string
-  /** access in macOS */
+  /**
+   * access in macOS
+   * @since Typora v0.9.x
+   */
   locale: string
+  /** @since Typora v0.9.x */
+  userLocale: string
 
+  /** @since Typora v0.9.x */
   appVersion: string
+  /** @since Typora v0.11.x */
+  buildTime: number
+  /** @since Typora v0.9.x */
+  osVersion: string
+
+  /** @since Typora v0.9.x */
+  appPath: string
+  /** @since Typora v0.9.x */
+  currentThemeFolder: string
+  /** @since Typora v0.11.x */
+  documentsPath: string
+  /** @since Typora v1.1.x */
   initFilePath: string
+  /** @since Typora v0.9.x */
+  initMountFolder?: string
+  /**
+   * @since Typora v1.5.x
+   * @deprecated Removed in Typora v1.10.x.
+   */
+  mainPath?: string
+  /** @since Typora v0.9.x */
   mountFolder: string
+  /** @since Typora v0.9.x */
   tempPath: string
+  /** @since Typora v0.9.x */
   userDataPath: string
+  /** @since Typora v0.9.x */
   userPath: string
+
+  /** @since Typora v1.13.x */
+  allowPhysicsConflict: boolean
+  /** @since Typora v0.9.x */
+  autoHideMenuBar: boolean
+  /** @since Typora v1.4.x */
+  autoNumberingForMath: boolean | "all" | "ams" | "none" | "0" | "null" | "false" | "nil"
+  /** @since Typora v0.9.x */
+  framelessWindow: boolean
+  /** @since Typora v0.9.x */
+  isFullScreen: boolean
+  /** @since Typora v0.9.x */
+  isMaximized: boolean
+  /** @since Typora v0.9.x */
+  onFirstLaunch: boolean
+  /** @since Typora v0.9.x */
+  searchService: [name: string, url: string][]
+  /** @since Typora v0.9.x */
+  showStatusBar: boolean
+  /** @since Typora v0.9.x */
+  sidebarTab: string | null
+  /** @since Typora v0.9.x */
+  sidebarWidth: number | null
+  /** @since Typora v0.11.x */
+  tooOldToReport: boolean
+  /** @since Typora v0.9.x */
+  zoomFactor: number
 }
 
 
@@ -21,70 +80,244 @@ export declare var _options: {
  */
 export declare var bridge: {
 
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "clipboard.postCopy", data?: any): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "contextMenu.setItems", items: any[]): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "controller.bindFolderMonitor"): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "controller.calcMountFolder", cb: (mountFolder: string | null) => void): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "controller.openInNewWindow", path: string): void
+  /** @since Typora v1.14.x */
+  callHandler(cmd: "controller.openAsMarkdown", path: string, cb: (success: boolean) => void): void
+  /** @since Typora v0.9.x */
   callHandler(cmd: "controller.openFolder", path: string): void
+  /** @since Typora v0.9.x */
   callHandler(cmd: "controller.openInTypora", path: string): void
+  /** @since Typora v0.11.x */
   callHandler(cmd: "controller.runCommand", opts: { args: string, cwd: string }, cb: ((results: [boolean, string, string, string]) => void)): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "controller.selectFolder"): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "controller.shouldLoadFolder", cb: (shouldLoadFolder: boolean) => void): void
+  /** @since Typora v0.9.x */
   callHandler(cmd: "controller.showErrorDialog", msg: string): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "controller.startDrag", path: string): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "controller.switchDocumentTarget", path: string, cb: (success: boolean) => void): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "controller.switchFolder", path: string, cb?: () => void): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "controller.syncFullContent", content: [isSourceMode: boolean, markdown: string]): void
   //
+  /** @since Typora v0.9.x */
   callHandler(cmd: "document.enterOversize"): void
+  /** @since Typora v0.9.x */
   callHandler(cmd: "document.getContent", cb: (content: string) => void): void
+  /** @since Typora v0.9.x */
   callHandler(cmd: "document.getDataFromFile"): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "document.needsUpdateSnap"): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "document.refreshContentFromDisk"): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "document.requestBuildSnap", cb: (snap?: any) => void): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "document.syncChangeIfNeeded", changesJson: string, cb: (shouldSync: boolean) => void): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "document.updateChangeCount", type: ChangeType): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "document.updateChangeCountIfUnedited", type: ChangeType): void
   //
+  /** @since Typora v1.10.x */
+  callHandler(cmd: "images.addToBundle", opts: { src: string }, cb: (result: { filename?: string }) => void): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "images.copyImage", opts: { src: string, folder: string, fileNameDefined: boolean, ignoreAlert: boolean }, cb: (result: { success: boolean, msg: string }) => void): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "images.getScale", path: string, cb: (scale: string | number) => void): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "images.iPicValidateBeforeUpload", cb: (success: boolean) => void): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "images.insertLocalImage", cb: (paths: string[]) => void): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "images.prepImageMove", opts: { folder: string, silent: boolean }, cb: (result: string) => void): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "images.savePNG", data: string, cb: (path: string) => void): void
+  /** @since Typora v1.4.x */
+  callHandler(cmd: "images.startCopyAllImages", data: [imageMap: any, shouldContinue: boolean]): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "images.upload", opts: { command: string, file: string }, cb: (result: { success: boolean, msg: string }) => void): void
+  //
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "library.duplicate", filepath: string, cb: (newPath: string) => void): void
+  /** @since Typora v0.9.x */
   callHandler(cmd: "library.fetchAllDocs", folder: string): void
+  /** @since Typora v0.9.x */
   callHandler(cmd: "library.getRecentFolders", cb: (param0: any) => void): void
+  /** @since Typora v0.9.x */
   callHandler(cmd: "library.listDocsUnder", folder: string, cb: (file: TFile) => void): void
+  /** @since Typora v0.9.x */
   callHandler(cmd: "library.moveFile", opts: { source: string, dest: string, shouldOpen: boolean }): void
+  /** @since Typora v0.9.x */
   callHandler(cmd: "library.newFile", filepath: string, cb: (param0: any) => void): void
+  /** @since Typora v0.9.x */
   callHandler(cmd: "library.newFileUnder", folder: string): void
+  /** @since Typora v0.9.x */
   callHandler(cmd: "library.newFolder", path: string, cb: (success: boolean) => void): void
+  /** @since Typora v0.9.x */
   callHandler(cmd: "library.renameFile", opts: { old: string, new: string }, cb: (param0: any) => void): void
+  /** @since Typora v0.9.x */
   callHandler(cmd: "library.search", opts: { text: string, caseSensitive: boolean, wholeWord: boolean, args: string[] }, cb: (param0: any) => void): void
+  /** @since Typora v0.9.x */
   callHandler(cmd: "library.showProperty", filepath: string): void
+  /** @since Typora v0.9.x */
   callHandler(cmd: "library.trashItem", filepath: string, cb: (param0: any) => void): void
+  /** @since Typora v0.9.x */
   callHandler(cmd: "library.updateListItem", opts: { path: string, mark: boolean }): void
+  /** @since Typora v0.9.x */
   callHandler(cmd: "library.updateListItemIfIsOpen", path: string): void
   //
-  callHandler(cmd: "path.isDirectory", path: string, cb: (value: boolean) => void): void
-  callHandler(cmd: "path.moveTo", opts: { source: string, folder: string }, cb: (param0: any) => void): void
-  callHandler(cmd: "path.openFolderInFinder", path: string): void
-  callHandler(cmd: "path.openFile", opts: { url: string, relateToFolder: boolean }, cb: (success: boolean) => void): void
-  callHandler(cmd: "path.openURL", url: string): void
-  callHandler(cmd: "path.removeFiles", files: string[], cb?: (param0: any) => void): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "logger.debug", message: string): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "logger.info", message: string): void
   //
+  /** @since Typora v1.1.x */
+  callHandler(cmd: "path.createFileAndOpen", path: string): void
+  /** @since Typora v1.1.x */
+  callHandler(cmd: "path.createFolderAndOpen", path: string): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "path.isDirectory", path: string, cb: (value: boolean) => void): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "path.moveTo", opts: { source: string, folder: string }, cb: (param0: any) => void): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "path.openFile", path: string): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "path.openFile", opts: { url: string, relateToFolder: boolean }, cb: (success: boolean) => void): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "path.openFolderInFinder", path: string): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "path.openURL", url: string): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "path.removeFiles", files: string[], cb?: (param0: any) => void): void
+  /** @since Typora v0.11.x */
+  callHandler(cmd: "path.selectFolderOrFile", opts: { dir: boolean, defaultPath?: string, filters: any[] | null, forExport?: boolean }, cb: (path: string) => void): void
+  /** @since Typora v0.11.x */
+  callHandler(cmd: "path.showSaveDialog", opts: { defaultPath?: string, filters: string[] | null }, cb: (path: string) => void): void
+  //
+  /** @since Typora v0.9.x */
   callHandler(cmd: "quickOpen.cacheRecentFiles"): void
+  /** @since Typora v0.9.x */
   callHandler(cmd: "quickOpen.initFileCache"): void
+  /** @since Typora v0.9.x */
   callHandler(cmd: "quickOpen.query", query: string): void
+  /** @since Typora v0.9.x */
   callHandler(cmd: "quickOpen.reindexFolderIfNeeded"): void
+  /** @since Typora v0.9.x */
   callHandler(cmd: "quickOpen.setSearchState"): void
+  /** @since Typora v0.9.x */
   callHandler(cmd: "quickOpen.setRecentFiles"): void
+  /** @since Typora v0.9.x */
   callHandler(cmd: "quickOpen.setRecentFolders"): void
+  /** @since Typora v0.9.x */
   callHandler(cmd: "quickOpen.stopQuery"): void
+  /** @since Typora v0.9.x */
   callHandler(cmd: "quickOpen.updateCacheByRename"): void
+  /** @since Typora v0.9.x */
   callHandler(cmd: "quickOpen.updateCache"): void
+  /** @since Typora v0.9.x */
   callHandler(cmd: "quickOpen.updateResult"): void
   //
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "setting.fetchAnalytics", opts: {}, cb: (data: any) => void): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "setting.showAndHighlight", groupId: string): void
+  //
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "touchBar.setBlockStyle", opts: { blockStyle: string, listType: any, underQuote: any, fallbackOnly: boolean }): void
+  /** @since Typora v0.9.x */
   callHandler(cmd: "touchBar.setFencesOnSetLang", value: boolean): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "touchBar.setInlineEnabled", enabled: boolean): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "touchBar.setInlineStates", states: Record<string, boolean>): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "touchBar.showDialogTouchBar"): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "touchBar.showFindReplaceTouchBar"): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "touchBar.showInsertTableTouchBar"): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "touchBar.updateFindReplaceMode", data: [caseSensitive: boolean, wholeWord: boolean]): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "touchBar.updateInsertTableTouchBar", data: [rows: number, cols: number]): void
   //
+  /** @since Typora v0.9.x */
   callHandler(cmd: "window.focus"): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "window.open", url: string): void
+  /** @since Typora v0.9.x */
   callHandler(cmd: "window.pasteAsPlainText"): void
+  /** @since Typora v0.9.x */
   callHandler(cmd: "window.previewFile", path: string): void
+  /** @since Typora v0.11.x */
+  callHandler(cmd: "window.refreshFullContentState"): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "window.selectNextTab"): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "window.selectPreviousTab"): void
+  /** @since Typora v0.9.x */
   callHandler(cmd: "window.setTitlebarTextMarginLeft", margin: number | null): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "window.setBackground", rgba: number[]): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "window.setIsSchemeAwareness", value: boolean): void
+  /** @since Typora v1.14.x */
+  callHandler(cmd: "window.setPreviewTitle", title: string): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "window.showDialog", opts: { message: string, checkbox: string, buttons: string[] }, cb: (result: [number, boolean?]) => void): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "window.updateUIAfterExitSourceMode"): void
   //
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "word.getSpellSuggestionInContext", opts: { context: string, start: number, length: number }, cb: (suggestions: string[]) => void): void
+  /** @since Typora v0.11.x */
+  callHandler(cmd: "word.getTextReplacement", opts: {}, cb: (replacements: Record<string, string>) => void): void
+  /** @since Typora v0.9.x */
+  callHandler(cmd: "word.updateWordCount", opts: { sel: number, all: number }): void
+  //
+  /** @since Typora v0.9.x */
   callHandler(cmd: string, data?: any, cb?: (param0: any) => void): void
 
+  /** @since Typora v0.9.x */
+  registerHandler(event: string, handler: (...args: any[]) => void): void
+
+  /** @since Typora v0.9.x */
   callSync(method: "clipboard.readText"): string
+  /** @since Typora v0.9.x */
   callSync(method: "contextMenu.setItems", param1: any): any
+  /** @since Typora v1.14.x */
+  callSync(method: "contextMenu.setActiveStyles", styles: string[]): void
+  /** @since Typora v0.9.x */
   callSync(method: "document.isDocumentEdited"): boolean
+  /** @since Typora v0.9.x */
   callSync(method: "images.convertFakeUrl", url: string): string
+  /** @since Typora v0.9.x */
   callSync(method: "path.readText", filepath: string): string
   /**
-   * Read a file as limited JSON, added in Typora 1.14.15.
+   * Read a file as limited JSON.
    *
    * Returns a JSON string shaped like `{ content }`, `{ tooLarge: true }`,
    * `{ binary: true }` or `{ error }`.
+   *
+   * @since Typora v1.14.x
    */
   callSync(method: "path.readTextLimited", filepath: string): string
   //
+  /** @since Typora v0.9.x */
   callSync(method: string, data?: any, cb?: (param0: any) => void): any
 }
 
@@ -94,24 +327,117 @@ export declare var bridge: {
 export declare var ClientCommand: TClientCommand
 
 interface TClientCommand {
-  copyAsMarkdown(): void
-  cut(): void
-  setTheme(cssFilename: string): void
-
+  /** @since Typora v0.9.x */
+  newFile(): void
+  /** @since Typora v0.9.x */
+  newWindow(): void
+  /** @since Typora v0.9.x */
+  globalSearch(): void
+  /** @since Typora v0.9.x */
+  close(): void
+  /** @since Typora v0.9.x */
+  openWithPath(path: string): void
+  /** @since Typora v0.9.x */
+  open(includeFolder?: boolean): void
+  /** @since Typora v0.9.x */
+  openFolder(): void
+  /** @since Typora v0.9.x */
+  quickOpen(): void
+  /** @since Typora v0.9.x */
+  import(): void
+  /** @since Typora v0.9.x */
+  validatePandocInstall(): Promise<boolean>
+  /** @since Typora v0.9.x */
+  doImport(filePath: string): void
+  /** @since Typora v0.9.x */
+  openFileLocation(): void
+  /** @since Typora v0.9.x */
+  showPreferencePanel(): void
+  /** @since Typora v0.9.x */
+  togglePreferencePanel(): void
+  /** @since Typora v0.9.x */
+  save(): void
+  /** @since Typora v0.9.x */
+  saveAs(): void
+  /** @since Typora v1.5.x */
+  moveTo(): void
+  /** @since Typora v0.9.x */
+  saveAll(): void
+  /** @since Typora v1.14.x */
+  reloadFromDisk(): void
+  /** @since Typora v0.9.x */
+  print(): void
+  /** @since Typora v0.11.x */
+  exportLast(overwrite?: boolean): void
+  /** @since Typora v0.9.x */
+  export(opts: { type: string, [key: string]: any }): void
+  /** @since Typora v0.9.x */
+  selectAll(): void
+  /** @since Typora v0.9.x */
+  deleteWord(): void
+  /** @since Typora v0.9.x */
+  deleteScope(): void
+  /** @since Typora v0.9.x */
+  deleteLine(): void
+  /** @since Typora v0.9.x */
+  deleteBlock(): void
+  /** @since Typora v0.9.x */
+  undo(event?: Event): void
+  /** @since Typora v0.9.x */
+  redo(event?: Event): void
+  /** @since Typora v0.9.x */
+  toggleOutline(): void
+  /** @since Typora v0.9.x */
+  toggleFileList(): void
+  /** @since Typora v0.9.x */
+  toggleFileTree(): void
+  /** @since Typora v0.9.x */
+  pinWindow(): void
+  /** @since Typora v0.9.x */
+  execForAll(fn: Function | string, ...args: any[]): void
+  /** @since Typora v0.9.x */
+  unpinWindow(): void
+  /** @since Typora v0.9.x */
+  toggleStatusBar(): void
+  /** @since Typora v1.14.x */
+  setToolbarVisible(visible: boolean): void
+  /** @since Typora v1.14.x */
+  toggleToolbar(): void
+  /** @since Typora v1.7.x */
+  toggleWordCount(): void
   /**
    * Toggle Chrome Devtools.
+   * @since Typora v0.9.x
    */
   toggleDevTools(): void
-
-  togglePreferencePanel(): void
-  showPreferencePanel(): void
-
-  toggleOutline(): void
-  toggleFileList(): void
-  toggleFileTree(): void
-
-  pinWindow(): void
-  unpinWindow(): void
+  /** @since Typora v0.9.x */
+  refreshViewMenu(): void
+  /** @since Typora v0.9.x */
+  cut(): void
+  /** @since Typora v0.9.x */
+  copy(): void
+  /** @since Typora v0.9.x */
+  copyAsPlainText(): void
+  /** @since Typora v0.9.x */
+  copyAsMarkdown(): void
+  /** @since Typora v0.9.x */
+  copyAsHTMLSource(): void
+  /** @since Typora v0.9.x */
+  copyAsSemanticHTML(): void
+  /** @since Typora v0.9.x */
+  paste(): void
+  /** @since Typora v0.9.x */
+  pasteAsPlain(): void
+  /** @since Typora v0.9.x */
+  setTheme(cssFilename: string, themeName?: string): void
+  /** @since Typora v0.9.x */
+  resetZoom(): void
+  /** @since Typora v0.9.x */
+  zoomIn(): void
+  /** @since Typora v0.9.x */
+  zoomOut(): void
+  /** @since Typora v1.8.x */
+  setZoomLevel(level: number, isZoomFactor?: boolean): void
 }
 
 
@@ -145,75 +471,355 @@ export declare var File: File
 
 interface File {
 
-  bundle: Bundle
-
-  changeCounter: ChangeCounter
+  /** @since Typora v0.9.x */
   ChangeType: typeof ChangeType
-
+  /** @since Typora v0.9.x */
+  FileInfoPanel: any
+  /** @since Typora v1.10.x */
+  FileOption: any
+  /** @since Typora v1.5.x */
+  FileSave: any
+  /** @since Typora v1.1.x */
+  FileType: { Markdown: string, TextBundle: string, TextPack: string }
+  /** @since Typora v0.9.x */
+  MAX_FILE_SIZE: number
+  /** @since Typora v0.11.x */
+  MarkdownFiles: string[]
+  /** @since Typora v0.9.x */
+  MenuHelper: any
+  /** @since Typora v0.11.x */
+  SupportedFiles: string[]
+  /** @since Typora v1.5.x */
+  SupportedTextFiles: string[]
+  /** @since Typora v1.10.x */
+  TextBundle: any
+  /** @since Typora v1.1.x */
+  UNSUPPORTED_REASON: { OVERSIZE: string, UNSUPPORTED: string, OTHER_FILE: string, READ_FAIL: string }
+  /** @since Typora v0.9.x */
+  _CopyContentFlag: string | undefined
+  /** @since Typora v1.1.x */
+  _CopyContentRange: any
+  /** @since Typora v0.9.x */
+  _PasteContentFlag: boolean | string | undefined
+  /** @since Typora v0.9.x */
+  _isAskingForContentReload: boolean
+  /** @since Typora v0.9.x */
+  _lastSnapDate: any
+  /** @since Typora v0.9.x */
+  _needsUpdateSnap: boolean | Date
+  /** @since Typora v0.11.x */
+  _onFileSwitching: boolean
+  /** @since Typora v0.9.x */
+  _onInitPars: boolean
+  /** @since Typora v0.9.x */
+  _onInitParse: boolean
+  /** @since Typora v0.11.x */
+  _onInitTheme: boolean
+  /** @since Typora v1.14.x */
+  _pendingPreviewPath: string | null
+  /** @since Typora v1.4.x */
+  _scrollTopTimer: number | null
+  /** @since Typora v0.9.x */
+  activeWindow: boolean
+  /** @since Typora v0.9.x */
+  backupVersionWorker: () => any
+  /** @since Typora v0.9.x */
+  blockUI: boolean
+  /** @since Typora v1.1.x */
+  bundle: Bundle
+  /** @since Typora v0.9.x */
+  canvasratio: number
+  /** @since Typora v0.9.x */
+  changeCounter: ChangeCounter
+  /** @since Typora v0.9.x */
+  colorBrightness: number
+  /** @since Typora v0.9.x */
+  contextMenu: ContextMenu
+  /** @since Typora v0.9.x */
+  documentState: any
+  /** @since Typora v1.1.x */
+  draftsRecoverList: string[]
+  /** @since Typora v0.9.x */
   editor: Editor
-
+  /** @since Typora v0.9.x */
+  fileEncode: string
+  /** @since Typora v0.9.x */
+  fileHasModified: boolean
+  /** @since Typora v0.9.x */
+  fileName: string | null
   /**
+   * @since Typora v0.9.x
    * @deprecated in Typora v1.4.x, use {@link Bundle.filePath} instead.
    */
   filePath: string
-
-  getContent(): string
-
-  /**
-   * Get openned folder path.
-   */
-  getMountFolder(): string
-  /**
-   * Openned folder path.
-   */
-  mountFolder_: string
-
-  isWin: boolean
+  /** @since Typora v0.9.x */
+  filepath: string
+  /** @since Typora v0.11.x */
+  finalNewline: boolean
+  /** @since Typora v0.9.x */
+  fs: any
+  /** @since Typora v0.9.x */
+  ignoreStyleChange: boolean
+  /** @since Typora v0.9.x */
+  inBusyMode: boolean
+  /** @since Typora v0.9.x */
+  inSavingProcess: boolean
+  /** @since Typora v0.9.x */
+  isBroken: boolean
+  /** @since Typora v0.9.x */
+  isFocusMode: boolean
+  /** @since Typora v0.9.x */
   isLinux: boolean
+  /** @since Typora v1.4.x */
+  isLinuxSnap: boolean
+  /** @since Typora v0.9.x */
+  isLocked: boolean
+  /** @since Typora v0.9.x */
   isMac: boolean
+  /** @since Typora v0.9.x */
+  isMacLegacy: boolean
+  /** @since Typora v0.9.x */
+  isMacNode: boolean
+  /** @since Typora v0.9.x */
+  isMacOrMacNode: boolean
+  /** @since Typora v0.9.x */
+  isMacWK: boolean
+  /** @since Typora v0.9.x */
   isNode: boolean
+  /** @since Typora v0.9.x */
+  isNodeHtml: boolean
+  /** @since Typora v1.14.x */
+  isReadonlyMode: boolean
+  /** @since Typora v0.9.x */
   isSafari: boolean
-
+  /** @since Typora v0.9.x */
+  isTypeWriterMode: boolean
+  /** @since Typora v0.9.x */
+  isUnixNode: boolean
+  /** @since Typora v0.9.x */
+  isWK: boolean
+  /** @since Typora v0.9.x */
+  isWin: boolean
+  /** @since Typora v0.9.x */
+  isWk: boolean
+  /** @since Typora v1.5.x */
+  iwWin: boolean
+  /** @since Typora v0.9.x */
+  language: string
+  /** @since Typora v0.9.x */
+  lastModifiedDate: number
+  /** @since Typora v0.9.x */
+  lastSavedData: any
   /**
    * Can only be accessed in Windows & Linux
+   * @since Typora v0.9.x
    */
   megaMenu: MegaMenu
+  /** @since Typora v0.9.x */
+  mountFolder_: string | null
+  /** @since Typora v0.9.x */
+  needSaveState: boolean
+  /** @since Typora v0.9.x */
+  option: Options
+  /** @since Typora v0.9.x */
+  path: string | null
+  /** @since Typora v0.9.x */
+  preventScroll: boolean
+  /** @since Typora v0.9.x */
+  suppressResize: boolean
+  /** @since Typora v0.9.x */
+  unsupported: boolean | string
+  /** @since Typora v0.9.x */
+  useCRLF: boolean
 
+  /** @since Typora v0.9.x */
+  backupDocumentSnap(): Promise<void>
+  /** @since Typora v0.9.x */
+  backupWindow(sync?: boolean): Promise<any>
+  /** @since Typora v0.9.x */
+  bindMenu(): void
+  /** @since Typora v0.9.x */
+  buildDocumentSnapForNode(sync?: boolean): Promise<void>
+  /** @since Typora v0.9.x */
+  copy(): void
+  /** @since Typora v0.9.x */
+  cut(): void
+  /** @since Typora v0.11.x */
+  decideLineEnding(content: string): void
+  /** @since Typora v0.9.x */
+  delete(activeElement?: Element | null): void
+  /** @since Typora v0.9.x */
+  deleteActive(elem?: Element | null): void
+  /** @since Typora v0.9.x */
+  doEnterOversize(fromBroadcast?: boolean): void
+  /** @since Typora v0.9.x */
+  editActive(elem?: Element | null): void
+  /** @since Typora v0.9.x */
+  exitOversize(): void
+  /** @since Typora v0.9.x */
+  freshLock(locked?: boolean, force?: boolean): void
+  /** @since Typora v0.9.x */
+  freshMenu(force?: boolean): void
+  /** @since Typora v0.11.x */
+  freshMenuWithDelay(): void
+  /** @since Typora v0.9.x */
+  freshMenuWithDeplay(): void
+  /** @since Typora v0.9.x */
+  generateSnap(content?: string): any
+  /** @since Typora v0.9.x */
+  getContent(filePath?: string, fileEncode?: string): Promise<string | undefined>
+  /** @since Typora v0.9.x */
+  getCurBlockType(): string
+  /** @since Typora v0.9.x */
+  getFileName(useSuggestedIfUntitled?: boolean): string | undefined
+  /** @since Typora v0.9.x */
+  getMountFolder(): string | null
+  /** @since Typora v0.9.x */
+  getSuggestedFileName(useFileName?: boolean): string
+  /** @since Typora v1.5.x */
+  getTextFile(): string | null
+  /** @since Typora v0.9.x */
+  isActiveWindow(): boolean
+  /** @since Typora v0.9.x */
+  isDocumentEdited(): boolean | undefined
+  /** @since Typora v1.1.x */
+  isFileLoading(): boolean
+  /** @since Typora v0.9.x */
+  isFocusedOnWriteDiv(): boolean
+  /** @since Typora v1.14.x */
+  isReadonlyForceLocked(): boolean
+  /** @since Typora v1.4.x */
+  isTextBundle(): boolean
+  /** @since Typora v1.7.x */
+  isTextPack(): boolean
+  /** @since Typora v1.1.x */
+  loadFile(filePath?: string | null, isSwitchDoc?: boolean, data?: any, isOutDated?: boolean): Promise<void>
   /**
    * @since Typora v0.9.x
    * @deprecated in Typora v1.2.x, use {@link File.loadFile} instead.
    */
   loadInitData(): void
-
-  /**
-   * @since Typora v1.1.x
-   */
-  loadFile(filePath: string, isSwitchDoc: boolean, file: [string, string, { currentFilePath: string, currentFolderPath: string, isLocked: boolean, oversize: boolean }]): void
-
+  /** @since Typora v0.9.x */
+  lock(): void
+  /** @since Typora v0.9.x */
+  markSaved(): void
+  /** @since Typora v1.5.x */
+  moveTo(): Promise<boolean>
+  /** @since Typora v0.9.x */
+  needsUpdateSnap(): void
   /**
    * Only run in Windows & Linux
    * @since Typora v0.9.x
    */
   onFileOpened(): void
-
-  option: Options
-
-  sync(e: boolean, t: any, n: boolean, i: boolean): string
-
-  readContentFrom(): [unknown, string]
-
-  reloadContent(markdown: string, t?: boolean, n?: boolean, i?: boolean, r?: boolean, o?: boolean): void
-
-  saveUseNode(param0?: boolean, param1?: boolean): Promise<any>
-
-  setContent(e: string, t: boolean): void
-  setMountFolder(path: string): void
-
-  SupportedFiles: string[]
-
-  useCRLF: boolean
-
+  /** @since Typora v0.9.x */
+  onMetaDataChanged(delay?: boolean): void
+  /** @since Typora v0.9.x */
+  onSwitchDocumentTarget(...args: any[]): void
+  /** @since Typora v0.9.x */
+  pasteAsPlainText(): void
+  /** @since Typora v0.9.x */
+  presentedItemChanged(moved?: boolean, stat?: any, filePath?: string): Promise<void>
+  /** @since Typora v1.1.x */
+  readContentFrom(filePath?: string, fileEncode?: string): Promise<[success: boolean, data: string | Error, encoding?: string, buffer?: any]>
+  /** @since Typora v0.9.x */
+  readOption(options?: any): void
+  /** @since Typora v0.9.x */
+  recoverFromBackup(backup?: any): boolean
+  /** @since Typora v0.9.x */
+  recoverPosOrScroll(state?: any): void
+  /** @since Typora v0.9.x */
+  refreshImageCopyStatus(delay?: boolean, opts?: any): void
+  /** @since Typora v0.9.x */
+  reloadContent(markdown: string, opts?: { skipUndo?: boolean, delayRefresh?: boolean | number, fromDiskChange?: boolean, skipChangeCount?: boolean, onInit?: boolean, skipStore?: boolean }): void
+  /** @since Typora v1.14.x */
+  reloadDiskBackedResources(): Promise<void>
+  /** @since Typora v1.14.x */
+  reloadFromDisk(force?: boolean): Promise<void>
+  /** @since Typora v0.9.x */
+  reloadWithEncoding(encoding: string): void
+  /** @since Typora v0.9.x */
+  restoreEditStateFromData(data: any, undo?: any, isSwitchDoc?: boolean, shouldReadFromDisk?: boolean, content?: string): boolean
+  /** @since Typora v0.9.x */
+  saveAndBackup(): void
+  /** @since Typora v1.5.x */
+  saveAsUseNode(filePath: string, opts?: any): Promise<any>
+  /** @since Typora v0.9.x */
+  saveUseNode(saveAs?: boolean, noDialog?: boolean): Promise<any>
+  /** @since Typora v0.11.x */
+  scheduleBackupWindow(): void
+  /** @since Typora v0.9.x */
+  setAndApplyMountFolder(path: string): void
+  /** @since Typora v0.9.x */
+  setCanCollapsePinnedOutline(enabled: boolean): void
+  /** @since Typora v0.9.x */
+  setContent(content: string, force?: boolean): Promise<void>
+  /** @since Typora v0.9.x */
+  setConvertSmartOnRender(enabled: boolean): void
+  /** @since Typora v1.6.x */
+  setDefaultExtension(extension: string): void
+  /** @since Typora v0.9.x */
+  setDefaultImageStorage(storage: string | null): void
+  /** @since Typora v0.9.x */
+  setDocumentState(state: any): void
+  /** @since Typora v0.9.x */
+  setEditor(editor: Editor): void
+  /** @since Typora v0.11.x */
+  setFinalNewline(enabled: boolean): void
+  /** @since Typora v0.9.x */
+  setHideBrAndLineBreak(hide: boolean, updateMenu?: boolean, save?: boolean): void
+  /** @since Typora v0.9.x */
+  setIgnoreLineBreak(ignore: boolean | number | string, updateMenu?: boolean, save?: boolean): void
+  /** @since Typora v0.9.x */
+  setIndentFirstLine(indent: boolean, updateMenu?: boolean, save?: boolean): void
+  /** @since Typora v0.9.x */
+  setIndentSize(size: number): void
+  /** @since Typora v0.9.x */
+  setLineEnding(useCRLF: boolean, updateMenu?: boolean, force?: boolean): void
+  /** @since Typora v0.9.x */
+  setMountFolder(path: string | null, ...args: any[]): void
+  /** @since Typora v1.14.x */
+  setReadonlyMode(readonly: boolean): void
+  /** @since Typora v0.9.x */
+  setTheme(cssFilename: string): void
+  /** @since Typora v0.9.x */
+  setup(): void
+  /** @since Typora v0.9.x */
+  setupBridge(): void
+  /** @since Typora v0.9.x */
+  setupSafari(): void
+  /** @since Typora v1.14.x */
+  shouldPreviewNonMarkdown(path: string): boolean
+  /** @since Typora v0.9.x */
+  shouldRemapPunctuation(): boolean
+  /** @since Typora v0.9.x */
+  showDataLostError(): void
+  /** @since Typora v0.9.x */
+  startAutoSaveAndBackupService(): void
+  /** @since Typora v1.1.x */
+  stillNeedToLoadFromDiskByNode(content: string, state: any): boolean
+  /** @since Typora v0.9.x */
+  sync(shouldSetContent?: boolean, isMac?: boolean, skipSetContent?: boolean, shouldCheckEdited?: boolean): string | undefined
+  /** @since Typora v1.10.x */
+  syncContentForSave(shouldCheckEdited?: boolean): { content: string, assets: any[] }
+  /** @since Typora v1.14.x */
+  toggleReadonlyMode(): void
+  /** @since Typora v0.9.x */
+  toggleSourceMode(): void
+  /** @since Typora v0.9.x */
+  trashSelf(): void
+  /** @since Typora v0.9.x */
+  tryEnterOversize(content: string, skipCheck?: boolean, fromBroadcast?: boolean): string
+  /** @since Typora v0.9.x */
+  tryRecoveryFromDom(): void
+  /** @since Typora v0.9.x */
+  unlock(): void
+  /** @since Typora v0.9.x */
+  updateChangeCount(type: ChangeType): void
+  /** @since Typora v0.9.x */
   validateContentForSave(): boolean
+  /** @since Typora v1.5.x */
+  winShell(): any
 }
 
 interface Bundle {
@@ -1905,93 +2511,389 @@ export declare function getCodeMirrorMode(lang: string, arg1?: boolean, arg2?: b
 export declare function isInputComponent(el: Element | null): boolean
 
 
+interface JSBridgeClipboardContent {
+  html?: string
+  markhtml?: string
+  text?: string
+  files?: string[]
+  baseUrlInClipboard?: string
+  remap?: any
+  from?: string
+  fromFirefox?: boolean
+}
+
+interface JSBridgeClipboard {
+  /** @since Typora v0.9.x */
+  readText(): string | undefined
+  /** @since Typora v1.14.x */
+  readHTMLForNode(): string
+  /** @since Typora v0.9.x */
+  writeForMac(data: any, shouldClear?: boolean): void
+  /** @since Typora v0.9.x */
+  read(event?: Event | null, data?: JSBridgeClipboardContent): Promise<JSBridgeClipboardContent>
+  /** @since Typora v0.9.x */
+  readImage(): Promise<string[] | null>
+  /** @since Typora v1.14.x */
+  writeImage(image: { path: string }, callback?: (success: boolean) => void): Promise<boolean>
+}
+
+interface JSBridgeMenu {
+  /** @since Typora v0.9.x */
+  update(items: string | Record<string, any>, value?: any): void
+}
+
+interface JSBridgeZoom {
+  /** @since Typora v0.9.x */
+  zoomIn(): void
+  /** @since Typora v0.9.x */
+  zoomOut(): void
+  /** @since Typora v0.9.x */
+  resetZoom(): void
+  /** @since Typora v0.9.x */
+  setZoom(factor: number): void
+}
+
+interface JSBridgeDialogFilter {
+  name: string
+  extensions: string[]
+}
+
+interface JSBridgeMessageBoxOptions {
+  type?: "none" | "info" | "error" | "question" | "warning"
+  title?: string
+  message: string
+  detail?: string
+  buttons?: string[]
+  defaultId?: number
+  cancelId?: number
+  checkboxLabel?: string
+  normalizeAccessKeys?: boolean
+}
+
+interface JSBridgeOpenDialogOptions {
+  title?: string
+  defaultPath?: string
+  buttonLabel?: string
+  properties?: string[]
+  filters?: JSBridgeDialogFilter[]
+}
+
+interface JSBridgeSaveDialogOptions {
+  title?: string
+  defaultPath?: string
+  buttonLabel?: string
+  properties?: string[]
+  filters?: JSBridgeDialogFilter[]
+}
+
+interface JSBridgePrintToPDFOptions {
+  taskLabel: string
+  printBackground: boolean
+  margins: {
+    top: number
+    bottom: number
+    left: number
+    right: number
+  }
+  pageSize: string | {
+    width: number
+    height: number
+  }
+}
+
 export declare var JSBridge: {
+  /** @since Typora v0.9.x */
+  clipboard: JSBridgeClipboard
+  /** @since Typora v0.9.x */
+  menu: JSBridgeMenu
+  /** @since Typora v0.9.x */
+  zoom: JSBridgeZoom
+
+  /** @since Typora v0.9.x */
   invoke(command: "app.cancelQuit"): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: 'app.download', url: string, dir: string, filename: string): Promise<{ path: string, state: 'completed' | 'timeout' | 'error', type: any }>
+  /** @since Typora v0.9.x */
   invoke(command: "app.onCloseWin", folder: string): Promise<any>
-  invoke(command: "app.openFile", path: string, opts: { forceCreateWindow: boolean, mountFolder: string }): Promise<any>
-  invoke(command: "app.openFileOrFolder", path: string, opts: { forceCreateWindow: boolean, mountFolder: string }): Promise<any>
+  /** @since Typora v0.9.x */
+  invoke(command: "app.openFile", path?: string | null, opts?: { forceCreateWindow?: boolean, mountFolder?: string, curWindow?: boolean }): Promise<any>
+  /** @since Typora v0.9.x */
+  invoke(command: "app.openFileOrFolder", path: string, opts?: { forceCreateWindow?: boolean, mountFolder?: string, anchor?: string }): Promise<any>
+  /** @since Typora v0.9.x */
+  invoke(command: "app.openFolder", path: string, forceNewWindow?: boolean): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "app.openOrSwitch"): Promise<any>
   //
+  /** @since Typora v0.9.x */
   invoke(command: "app.sendEvent", event: "willRename", data: { oldPath: string }): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "app.sendEvent", event: "didRename", data: { oldPath: string, newPath: string }): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "app.sendEvent", event: "willSave", filePath: string): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "app.sendEvent", event: "didSave", data: { path: string, summary: any, lastModifiedDate: any }): Promise<any>
+  /** @since Typora v0.9.x */
+  invoke(command: "app.sendEvent", event: "updateQuickOpenCache", data: { toDel: string }): Promise<any>
   //
-  invoke(command: "clipboard.write", jsonStr: string): Promise<any>
+  /** @since Typora v0.9.x */
+  invoke(command: "clipboard.write", jsonStr: string, shouldClear?: boolean): Promise<any>
+  /** @since Typora v1.8.x */
+  invoke(command: "controller.canSwitchWithoutAsk"): Promise<boolean>
+  /** @since Typora v1.7.x */
+  invoke(command: "controller.screenshotHTML", opts: { html: string, rect: any, extension: string }): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "controller.switchFolder", path: string): Promise<any>
+  /** @since Typora v0.9.x */
+  invoke(command: "dialog.showMessageBox", opts: JSBridgeMessageBoxOptions): Promise<{ response: number, checkboxChecked?: boolean }>
+  /** @since Typora v0.9.x */
+  invoke(command: "dialog.showOpenDialog", opts?: JSBridgeOpenDialogOptions): Promise<{ filePaths?: string[], canceled?: boolean }>
+  /** @since Typora v0.9.x */
+  invoke(command: "dialog.showSaveDialog", opts?: JSBridgeSaveDialogOptions): Promise<{ filePath?: string, canceled?: boolean }>
+  /** @since Typora v0.9.x */
   invoke(command: "document.checkIfMoveOnSave", path: string): Promise<any>
   //
+  /** @since Typora v0.9.x */
+  invoke(command: "document.addSnap", snap: string | null): Promise<any>
+  /** @since Typora v0.9.x */
+  invoke(command: "document.addSnapAndLastSync", data: string): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "document.currentPath"): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "document.enterOversize"): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "document.getContent"): Promise<any>
+  /** @since Typora v0.9.x */
+  invoke(command: "document.getSnap", index: number): Promise<string | null>
+  /** @since Typora v0.9.x */
+  invoke(command: "document.getSnapWithValidation", lastSnapDate: any): Promise<string>
+  /** @since Typora v0.9.x */
   invoke(command: "document.hasDuplicateName", filename: string): Promise<any>
+  /** @since Typora v1.1.x */
+  invoke(command: "document.loadData"): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "document.loadInitData"): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "document.newWindow"): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "document.noOtherWindow"): Promise<any>
+  /** @since Typora v1.10.x */
+  invoke(command: "document.recordUnusedAssets", assets: string[]): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "document.rename", newPath: string): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "document.setContent", content: string): Promise<any>
+  /** @since Typora v0.9.x */
+  invoke(command: "document.setLastSync", date: Date | number): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "document.switchDocument", path: string): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "document.switchToUntitled", filename?: string, isFileExist?: boolean): Promise<any>
+  /** @since Typora v0.9.x */
+  invoke(command: "document.syncFullContent", isSourceMode: boolean): Promise<any>
   //
+  /** @since Typora v0.9.x */
   invoke(command: "executeJavaScript", i: number, code: string): Promise<any>
+  //
+  /** @since Typora v0.9.x */
+  invoke(command: "export.captureImage", winId: any, scrollTop: number, opts: { imageWidth: number, pageHeight: number, quality: number }): Promise<string | null>
+  /** @since Typora v0.9.x */
+  invoke(command: "export.destroyPrintView", winId: any): Promise<any>
+  /** @since Typora v0.9.x */
+  invoke(command: "export.genPrintView", htmlPath: string, opts?: any): Promise<any>
+  /** @since Typora v0.9.x */
+  invoke(command: "export.prepareImageCapture", htmlPath: string, opts: { imageWidth: number, quality: number }): Promise<{ winId: any, totalHeight: number, pageHeight?: number, scale?: number } | null>
+  /** @since Typora v0.9.x */
+  invoke(command: "export.print", winId: any, opts: any): Promise<any>
+  /** @since Typora v0.9.x */
+  invoke(command: "export.printToPDF", htmlPath: string, opts: JSBridgePrintToPDFOptions): Promise<any>
+  /** @since Typora v0.11.x */
+  invoke(command: "export.recordLastExport", path: string): Promise<any>
+  //
+  /** @since Typora v0.9.x */
   invoke(command: "filesOp.clearUndo"): Promise<any>
+  /** @since Typora v0.9.x */
+  invoke(command: "filesOp.getFocusPath"): Promise<string | null>
+  /** @since Typora v0.9.x */
+  invoke(command: "filesOp.performUndo"): Promise<any>
+  /** @since Typora v0.9.x */
+  invoke(command: "filesOp.registerUndo", path: string, oldPath: string, label: string): Promise<any>
+  /** @since Typora v0.9.x */
+  invoke(command: "filesOp.undoLabel", folder: string): Promise<string | null>
+  //
+  /** @since Typora v1.4.x */
+  invoke(command: "image.saveSVG", opts: { path: string, content: string }): Promise<any>
+  /** @since Typora v1.4.x */
+  invoke(command: "image.saveSVGDialog"): Promise<any>
+  /** @since Typora v1.2.x */
+  invoke(command: "images.selectImageSavePath", opts: { defaultName: string, absolutePath: string }): Promise<string | null>
+  //
+  /** @since Typora v0.9.x */
+  invoke(command: "logger.warn", message: string): Promise<any>
+  /** @since Typora v0.9.x */
+  invoke(command: "logger.error", message: string): Promise<any>
+  /** @since Typora v0.11.x */
+  invoke(command: "menu.popup", opts?: { x: number, y: number, positioningItem?: number }): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "menu.refreshThemeMenu"): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "menu.updateCustomZoom"): Promise<any>
-  invoke(command: "pandoc.version"): Promise<any>
   //
+  /** @since Typora v0.9.x */
+  invoke(command: "pandoc.import", isDiscardableUntitled?: boolean): Promise<any>
+  /** @since Typora v0.9.x */
+  invoke(command: "pandoc.setVersion", version?: string): Promise<any>
+  /** @since Typora v0.9.x */
+  invoke(command: "pandoc.version"): Promise<string>
+  //
+  /** @since Typora v0.9.x */
+  invoke(command: "setting.addRecentFolder", folder: string): Promise<any>
+  /** @since Typora v1.7.x */
+  invoke(command: "setting.askForClearRecentDocuments"): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "setting.clearRecentDocuments"): Promise<any>
+  /** @since Typora v0.9.x */
+  invoke(command: "setting.downloadDict", lang: string): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "setting.fetchAnalytics"): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "setting.getDownloadingDicts"): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "setting.getKeyBinding"): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "setting.getRecentFiles"): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "setting.getThemes"): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "setting.getUnsavedDraftsPath"): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "setting.getUserDict"): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "setting.getUserDictionaryPath"): Promise<any>
+  /** @since Typora v1.13.x */
+  invoke(command: "setting.loadAll"): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "setting.loadExports"): Promise<any>
+  /** @since Typora v0.9.x */
+  invoke(command: "setting.put", key: string, value: any): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "setting.removeRecentDocument", path: string): Promise<any>
+  /** @since Typora v0.9.x */
+  invoke(command: "setting.removeRecentFolder", folder: string): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "setting.setCurTheme", path: string, name: string): Promise<any>
+  /** @since Typora v1.7.x */
+  invoke(command: "setting.updateRecentFile", opts: { path: string, pinned: boolean }): Promise<any>
   //
-  /** Open file with default application. */
+  /** @since Typora v1.4.x */
+  invoke(command: "shell.isFolder", path: string): Promise<boolean>
+  /** @since Typora v0.9.x */
+  invoke(command: "shell.openExternal", url: string): Promise<any>
+  /** Open file with default application. @since Typora v0.9.x */
   invoke(command: "shell.openItem", path: string): Promise<any>
+  /** @since Typora v1.4.x */
+  invoke(command: "shell.removeIfEmpty", path: string): Promise<any>
+  /** @since Typora v1.4.x */
+  invoke(command: "shell.showDownload", url: string): Promise<any>
+  /** @since Typora v0.9.x */
+  invoke(command: "shell.showItemInFolder", path: string): Promise<any>
+  /** @since Typora v1.5.x */
+  invoke(command: "shell.showSaveImage", path: string): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "shell.trashItem", path: string): Promise<any>
   //
+  /** @since Typora v0.9.x */
   invoke(command: "path.copyFile", opts: { from: string, to: string }): Promise<boolean>
+  /** @since Typora v0.9.x */
   invoke(command: "path.moveFile", opts: { from: string, to: string }): Promise<boolean>
+  /** @since Typora v0.9.x */
   invoke(command: "path.delete", path: string): Promise<any>
   //
+  /** @since Typora v0.9.x */
   invoke(command: "theme.setThemeSource", mode: "system" | "light" | "dark"): Promise<any>
   //
+  /** @since Typora v0.9.x */
   invoke(command: "url.request", url: string): Promise<any>
   //
+  /** @since Typora v1.2.x */
+  invoke(command: "webContents.clearCache"): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "webContents.cut"): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "webContents.copy"): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "webContents.paste"): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "webContents.redo"): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "webContents.selectAll"): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "webContents.undo"): Promise<any>
   //
+  /** @since Typora v0.9.x */
   invoke(command: "window.checkAsFocus"): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "window.close"): Promise<any>
+  /** @since Typora v1.9.x */
+  invoke(command: "window.enterFullscreen"): Promise<any>
+  /** @since Typora v1.9.x */
+  invoke(command: "window.exitFullscreen"): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "window.focus"): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "window.fullscreen"): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "window.inspectElement", x: number, y: number): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "window.loadFinished"): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "window.maximize"): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "window.minimize"): Promise<any>
+  /** @since Typora v1.14.x */
+  invoke(command: "window.paste"): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "window.pin"): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "window.restore"): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "window.setInSourceMode", value: boolean): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "window.setMenuBarVisibility", value: boolean): Promise<any>
+  /** @since Typora v0.9.x */
+  invoke(command: "window.setTitle", title?: string, isModified?: boolean): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "window.toggleDevTools"): Promise<any>
+  /** @since Typora v0.9.x */
   invoke(command: "window.unpin"): Promise<any>
+  /** @since Typora v0.9.x */
+  invoke(command: "window.updateMenuForIsAlwaysOnTop"): Promise<any>
   //
   invoke(command: string, ...args: any[]): Promise<any>
 
+  /** @since Typora v0.9.x */
+  sendIPC(channel: string, data?: any): void
+  /** @since Typora v0.9.x */
   putSetting(key: string, value: any): void
-
+  /** @since Typora v1.13.x */
+  loadOptions(): Promise<typeof _options>
+  /** @since Typora v0.9.x */
+  execForAll(code: string): void
+  /** @since Typora v0.9.x */
+  showInFinder(path: string): void
+  /** @since Typora v0.9.x */
+  openFolder(path: string): void
+  /** @since Typora v0.9.x */
+  openFile(path: string): void
+  /** @since Typora v1.14.x */
+  getApplicationsForFile(path: string): Promise<any[] | null>
+  /** @since Typora v1.14.x */
+  openFileWithApplication(path: string, appUrl: string): void
+  /** @since Typora v0.9.x */
   showInBrowser(url: string): void
+  /** @since Typora v0.11.x */
+  selectFile(defaultPath: string, filters: JSBridgeDialogFilter[] | undefined, callback: (filePath: string | null) => void): void
+  /** @since Typora v0.9.x */
+  fsCaseInsensitive(): boolean | null
 }
 
 /**
