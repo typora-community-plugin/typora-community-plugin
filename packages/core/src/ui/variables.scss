@@ -2,8 +2,9 @@
   --typ-layer-editor: 800;
   --typ-layer-left-sidebar: 900; // [Typora] header
   --typ-layer-popover: 1000;     // [Typora] .dropdown-menu
-  --typ-layer-modal: 1100;
-  --typ-layer-notice: 1200;
+  // .ty-editor-toolbar: 9999
+  --typ-layer-modal: 11000;
+  --typ-layer-notice: 12000;
 
   // color red from https://ant.design/docs/spec/colors
   --typ-color-red-1: 255, 204, 199;
