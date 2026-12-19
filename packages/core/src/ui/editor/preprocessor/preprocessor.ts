@@ -106,7 +106,8 @@ export function bindPreProcessorToEditor(mdEditor: MarkdownEditor) {
         return res
       }
 
-      res[1] = preProcessor.process('preload', res[1])
+      const result = res as unknown as [boolean, string]
+      result[1] = preProcessor.process('preload', result[1])
       return res
     })
     : decorate.parameters(File, 'loadFile', (args) => {

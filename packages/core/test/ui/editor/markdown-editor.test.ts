@@ -135,6 +135,7 @@ describe('MarkdownEditor file and cursor API', () => {
       selection: { getRangy: vi.fn() },
     }
     ;(globalThis as any).editor = editor
+    ;(globalThis as any)._options = { appVersion: '1.14.15' }
     ;(globalThis as any).File = {
       isNode: false,
       reloadContent: vi.fn(),
@@ -146,6 +147,7 @@ describe('MarkdownEditor file and cursor API', () => {
   afterEach(() => {
     vi.useRealTimers()
     delete (globalThis as any).File
+    delete (globalThis as any)._options
   })
 
   test('openFile opens a plain path', () => {
@@ -171,6 +173,19 @@ describe('MarkdownEditor file and cursor API', () => {
   })
 
   test('setMarkdown reloads the file content', () => {
+    mdEditor.setMarkdown('# next')
+
+    expect((globalThis as any).File.reloadContent)
+      .toHaveBeenCalledWith('# next', {
+        skipUndo: false,
+        delayRefresh: true,
+        fromDiskChange: false,
+        skipChangeCount: true,
+      })
+  })
+
+  test('setMarkdown uses positional args on Typora < 1.1', () => {
+    ;(globalThis as any)._options.appVersion = '0.11.2'
     mdEditor.setMarkdown('# next')
 
     expect((globalThis as any).File.reloadContent)

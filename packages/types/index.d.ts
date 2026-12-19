@@ -730,8 +730,15 @@ interface File {
   recoverPosOrScroll(state?: any): void
   /** @since Typora v0.9.x */
   refreshImageCopyStatus(delay?: boolean, opts?: any): void
-  /** @since Typora v0.9.x */
+  /**
+   * @since Typora v1.1.x
+   */
   reloadContent(markdown: string, opts?: { skipUndo?: boolean, delayRefresh?: boolean | number, fromDiskChange?: boolean, skipChangeCount?: boolean, onInit?: boolean, skipStore?: boolean }): void
+  /**
+   * @since Typora v0.9.x
+   * @deprecated Typora v1.1.x, use options object signature instead.
+   */
+  reloadContent(markdown: string, skipUndo?: boolean, delayRefresh?: boolean | number, fromDiskChange?: boolean, skipChangeCount?: boolean, onInit?: boolean): void
   /** @since Typora v1.14.x */
   reloadDiskBackedResources(): Promise<void>
   /** @since Typora v1.14.x */

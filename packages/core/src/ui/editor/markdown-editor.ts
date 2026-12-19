@@ -1,7 +1,7 @@
 import { Events } from "src/common/events"
-import { debounce, until } from "src/utils"
+import { compare, debounce, until } from "src/utils"
 import type { FileURL } from "src/utils/types"
-import { editor, File } from "typora"
+import { _options, editor, File } from "typora"
 import { InternalContextMenu } from "../components/menu"
 import { isCodeEditor } from "./code-editor"
 import { Codeblock } from "./codeblock"
@@ -86,7 +86,17 @@ export class MarkdownEditor extends Events<MarkdownEditorEvents> {
   }
 
   setMarkdown(markdown: string) {
-    File.reloadContent(markdown, false, true, false, true)
+    if (compare(_options.appVersion, '1.1.0') < 0) {
+      File.reloadContent(markdown, false, true, false, true)
+    }
+    else {
+      File.reloadContent(markdown, {
+        skipUndo: false,
+        delayRefresh: true,
+        fromDiskChange: false,
+        skipChangeCount: true,
+      })
+    }
   }
 
   /**
