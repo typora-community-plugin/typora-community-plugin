@@ -222,6 +222,7 @@
     "commandSplitRight": "Workspace: Split right",
     "commandSplitDown": "Workspace: Split down",
     "commandReset": "Workspace: Reset",
+    "commandToggleRightSplit": "Workspace: Toggle right sidebar",
     "fileContextMenuSplitRight": "Open to the right",
     "rightSplit": {
       "toggleButton": "Toggle right sidebar",

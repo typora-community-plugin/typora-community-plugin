@@ -29,6 +29,7 @@ type InternalCommands = {
   'core.workspace:split-right'(path?: string): void
   'core.workspace:split-down'(path?: string): void
   'core.workspace.right-split:ensure-leaf'(path: string): void
+  'core.workspace.right-split:toggle'(): void
   'core.workspace.floating-split:open-leaf'(arg0: string | WorkspaceLeaf): void
   'settings:open'(): void
 }

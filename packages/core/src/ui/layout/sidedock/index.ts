@@ -87,6 +87,14 @@ export class WorkspaceSidedock extends WorkspaceParent {
           showInCommandPanel: false,
           callback: ensureRightSidedockLeaf,
         }))
+
+      this.registry.register(
+        commands.register({
+          id: 'core.workspace.right-split:toggle',
+          title: i18n.t.workspace.commandToggleRightSplit,
+          scope: 'global',
+          callback: () => this.toggle(),
+        }))
     }
 
     useSettingEffect([KEY_OF_ENABLED_PLUGINS, PLUGIN_WORKSPACE_ID], (isEnabled) => {

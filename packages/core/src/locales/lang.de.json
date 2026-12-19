@@ -222,6 +222,7 @@
     "commandSplitRight": "Arbeitsbereich: Rechts teilen",
     "commandSplitDown": "Arbeitsbereich: Unten teilen",
     "commandReset": "Arbeitsbereich: Zurücksetzen",
+    "commandToggleRightSplit": "Arbeitsbereich: Rechte Seitenleiste umschalten",
     "fileContextMenuSplitRight": "Rechts öffnen",
     "rightSplit": {
       "toggleButton": "Seitenleiste rechts umschalten",
