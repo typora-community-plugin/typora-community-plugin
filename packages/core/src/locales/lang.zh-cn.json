@@ -101,7 +101,9 @@
       "advancedSearchModeDesc": "使用自定义引擎替换原生文件搜索，支持 tag:/title:/filename: 字段与布尔组合。需启用内置插件「元数据 (测试版)」。启用后搜索框上方会出现「高级搜索」切换行。",
       "advanced": "高级选项",
       "ribbon": "显示活动栏",
-      "ribbonDesc": "同时会启用自定义侧边面板。"
+      "ribbonDesc": "同时会启用自定义侧边面板。",
+      "showStatusBar": "显示状态栏",
+      "showStatusBarDesc": "在底部显示兼容状态栏。关闭后插件注册的状态栏项目会隐藏，重新开启后恢复。"
     },
     "hotkey": {
       "name": "快捷键",

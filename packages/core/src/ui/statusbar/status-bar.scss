@@ -1,0 +1,77 @@
+// macOS synthetic status bar (compatible with Typora's Windows/Linux footer).
+//
+// `:root` declares `--typ-footer-height: 30px` for Windows/Linux. On macOS the
+// status bar feature toggles `body.typ-statusbar--shown`; without it the
+// footer height is 0 so workspace/right sidebar can extend to the bottom.
+
+body.html-for-mac {
+  --typ-footer-height: 0px;
+
+  &.typ-statusbar--shown {
+    --typ-footer-height: 30px;
+  }
+}
+
+footer.ty-footer.typ-statusbar {
+  display: none;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  box-sizing: border-box;
+  height: 30px;
+  padding: 2px 4px 2px 0;
+  overflow: visible;
+  font-size: 12px;
+  color: inherit;
+  background-color: var(--bg-color, transparent);
+  border-top: 1px solid rgb(var(--typ-border-color));
+  transition: left .3s;
+
+  // The ribbon stylesheet already offsets `footer.ty-footer` when the ribbon
+  // is enabled; handle the left sidebar offset when the ribbon is disabled.
+  body.pin-outline:not(.typ-ribbon--enable) & {
+    left: var(--sidebar-width, 0px);
+  }
+
+  .footer-item {
+    -webkit-app-region: no-drag;
+    margin-top: -2px;
+    margin-bottom: -2px;
+    line-height: 30px;
+  }
+
+  .footer-item-left {
+    float: left;
+  }
+
+  .footer-item-right {
+    float: right;
+  }
+
+  .footer-item:hover {
+    background: var(--item-hover-bg-color);
+    color: var(--item-hover-text-color);
+  }
+
+  .footer-item i {
+    font-size: 14px;
+  }
+
+  .footer-btn {
+    display: none;
+    cursor: default;
+    padding-left: 8px;
+    padding-right: 8px;
+    opacity: .8;
+  }
+
+  &:hover .footer-btn {
+    display: inline-block;
+  }
+}
+
+body.html-for-mac.typ-statusbar--shown footer.ty-footer.typ-statusbar {
+  display: block;
+}

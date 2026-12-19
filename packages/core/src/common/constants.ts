@@ -5,17 +5,23 @@ import { _options } from "typora"
 
 export const coreVersion = constant(process.env.CORE_VERSION!)
 
+/** Directory part of a `file://` module URL, keeping the POSIX root slash. */
+function importDir(url: string) {
+  const dir = url.slice(8, -7)
+  return dir.startsWith('/') || /^[a-zA-Z]:/.test(dir) ? dir : `/${dir}`
+}
+
 export const globalRootDir = constant(
   process.env.IS_PROD
     ? path.join(_options.userDataPath, 'plugins')
-    : import.meta.url.slice(8, -7)
+    : importDir(import.meta.url)
 )
 
 export const coreDir = constant(
   process.env.IS_PROD
     ? path.join(globalRootDir(), coreVersion())
     : process.env.IS_DEV
-      ? import.meta.url.slice(8, -7)
+      ? importDir(import.meta.url)
       : ''
 )
 

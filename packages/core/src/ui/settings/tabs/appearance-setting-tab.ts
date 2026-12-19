@@ -10,6 +10,7 @@ export type AppearanceSettings = {
   showSearchResultFullPath: boolean
   advancedSearchMode: boolean
   showRibbon: boolean
+  showStatusBar: boolean
 }
 
 export const DEFAULT_APPEARANCE_SETTINGS: AppearanceSettings = {
@@ -19,6 +20,7 @@ export const DEFAULT_APPEARANCE_SETTINGS: AppearanceSettings = {
   showSearchResultFullPath: false,
   advancedSearchMode: false,
   showRibbon: true,
+  showStatusBar: platform() === 'darwin',
 }
 
 export class AppearanceSettingTab extends SettingTab {
@@ -80,5 +82,12 @@ export class AppearanceSettingTab extends SettingTab {
       setting.addDescription(t.ribbonDesc)
       setting.addCheckbox({ settings, bindingKey: 'showRibbon' })
     })
+    if (platform() === 'darwin') {
+      this.addSetting(setting => {
+        setting.addName(t.showStatusBar)
+        setting.addDescription(t.showStatusBarDesc)
+        setting.addCheckbox({ settings, bindingKey: 'showStatusBar' })
+      })
+    }
   }
 }

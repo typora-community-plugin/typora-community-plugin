@@ -101,7 +101,9 @@
       "advancedSearchModeDesc": "Replace native file search with the custom engine, supporting tag:/title:/filename: fields and boolean combinations. Requires the built-in \"Metadata (beta)\" plugin. A toggle row appears above the search box.",
       "advanced": "Advanced",
       "ribbon": "Show Ribbon",
-      "ribbonDesc": "Also enable Custom Sidebar Panel"
+      "ribbonDesc": "Also enable Custom Sidebar Panel",
+      "showStatusBar": "Show Status Bar",
+      "showStatusBarDesc": "Show the compatible status bar at the bottom. When turned off, status bar items registered by plugins are hidden and restored when turned back on."
     },
     "hotkey": {
       "name": "Hotkey",

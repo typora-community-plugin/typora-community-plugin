@@ -11,6 +11,7 @@ import { BUILT_IN } from "src/ui/ribbon/workspace-ribbon"
 import { SettingItemTestTab } from "src/ui/settings/setting-item-test"
 import { SettingsModal } from "src/ui/settings/settings-modal"
 import { TEST_SELECTION_STATS, TEST_STATS } from "src/ui/statusbar/statistics-test"
+import { setupTestStatusBar } from "src/ui/statusbar/status-bar-test"
 import { html } from "src/utils"
 import { JSBridge } from "typora"
 import { PLUGIN_TEST_ID } from "./plugin-test-manifest"
@@ -75,6 +76,9 @@ export class TestPlugin extends InternalPlugin {
 
     // Test FloatingView
     this.register(setupTestFloatingView())
+
+    // Test StatusBar items
+    this.register(setupTestStatusBar(this))
 
     // Test File Explorer Context Menu
     this.register(

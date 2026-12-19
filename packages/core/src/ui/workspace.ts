@@ -21,6 +21,7 @@ import type { FileExplorerEvents } from './sidebar/file-explorer'
 import { Outline } from './sidebar/outline'
 import { GlobalSearchView } from './sidebar/search/views/global-search-view'
 import { Sidebar } from './sidebar/sidebar'
+import { StatusBar } from './statusbar/status-bar'
 import { UseAudioView } from './views/audio-view'
 import { EmptyView } from './views/empty-view'
 import { UseImageView } from './views/image-view'
@@ -61,6 +62,11 @@ export class Workspace extends PublicEvents<WorkspaceEvents> {
    */
   rightSplit: WorkspaceSidedock
 
+  /**
+   * macOS compatibility status bar.
+   */
+  statusBar: StatusBar
+
   get activeLeaf(): WorkspaceLeaf | null {
     const [getActiveLeaf] = useActiveLeaf()
     return getActiveLeaf()
@@ -87,6 +93,11 @@ export class Workspace extends PublicEvents<WorkspaceEvents> {
 
     // Create right side dock with toggle callback
     this.rightSplit = new WorkspaceSidedock('right', this)
+
+    // Create the compatible status bar before plugins load, so
+    // `Plugin.addStatusBarItem()` always has a footer target on macOS.
+    this.statusBar = new StatusBar()
+    this.statusBar.load()
 
     app.once('load', () => this._emitMissingEvents())
 

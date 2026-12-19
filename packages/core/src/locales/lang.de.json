@@ -101,7 +101,9 @@
       "advancedSearchModeDesc": "Ersetzt die native Dateisuche durch die benutzerdefinierte Engine mit tag:/title:/filename:-Feldern und booleschen Kombinationen. Erfordert das interne Plugin \"Metadaten (Beta)\". Über dem Suchfeld erscheint eine Umschaltzeile.",
       "advanced": "Erweitert",
       "ribbon": "Ribbon anzeigen",
-      "ribbonDesc": "Aktiviert auch benutzerdefiniertes Seitenleisten-Panel"
+      "ribbonDesc": "Aktiviert auch benutzerdefiniertes Seitenleisten-Panel",
+      "showStatusBar": "Statusleiste anzeigen",
+      "showStatusBarDesc": "Zeigt die kompatible Statusleiste am unteren Rand. Wenn deaktiviert, werden von Plugins registrierte Statusleistenelemente ausgeblendet und beim erneuten Aktivieren wiederhergestellt."
     },
     "hotkey": {
       "name": "Tastenkürzel",
