@@ -11,3 +11,18 @@
 .mac-seamless-mode #typora-sidebar {
   padding-top: 28px;
 }
+
+// Keep plugin panels independent of Typora's flex layout (macOS keeps
+// `#sidebar-content` as a row with the zero-height `#file-library-search`
+// taking up space) and hide the native macOS header while they are shown.
+.typ-sidebar--plugin-panel .sidebar-osx-tab {
+  display: none;
+}
+
+.typ-sidebar-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}

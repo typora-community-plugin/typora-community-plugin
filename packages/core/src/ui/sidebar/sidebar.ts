@@ -128,11 +128,19 @@ class SidebarContainer extends View {
   }
 
   addPanel(panel: SidebarPanel) {
+    panel.containerEl.classList.add('typ-sidebar-panel')
     this.containerEl.append(panel.containerEl)
+    if (!(panel instanceof ViewLegacy)) {
+      this.wrapperEl.classList.add('typ-sidebar--plugin-panel')
+    }
   }
 
   removePanel(panel: SidebarPanel) {
     panel.containerEl.remove()
+    panel.containerEl.classList.remove('typ-sidebar-panel')
+    if (!(panel instanceof ViewLegacy)) {
+      this.wrapperEl.classList.remove('typ-sidebar--plugin-panel')
+    }
   }
 }
 
