@@ -88,7 +88,9 @@ export class WorkspaceTabs extends WorkspaceParent {
   private _activeLeaf!: WorkspaceLeaf
 
   get activeLeaf() {
-    return (this._activeLeaf?.parent === this ? this._activeLeaf : this.children[0]) as WorkspaceLeaf
+    return (this._activeLeaf && this.children.includes(this._activeLeaf)
+      ? this._activeLeaf
+      : this.children[0]) as WorkspaceLeaf
   }
 
   toggleTab(path: string, tabEl?: HTMLElement): WorkspaceLeaf {

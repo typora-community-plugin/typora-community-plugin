@@ -41,7 +41,7 @@ export function draggableTabs(root: WorkspaceRoot, workspace = useService('works
         const dragOverTabsEl = $(e.target!).closest('.typ-workspace-tabs')[0]
         const dragOverTabs = root.findNode(node => node.containerEl === dragOverTabsEl) as WorkspaceTabs
         if (!dragOverTabs) return
-        const isDroppingInOriginalTabs = draggingLeaf.parent === dragOverTabs
+        const isDroppingInOriginalTabs = draggingLeaf.parent?.containerEl === dragOverTabs.containerEl
 
         if (isDroppingInOriginalTabs) {
           if (dragOverTabEl) {
