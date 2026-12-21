@@ -2,6 +2,12 @@
   --typ-footer-height: 30px;
 }
 
+body {
+  // Keep the negative z-index workspace root above the body background even
+  // when a plugin appends an in-flow node to `<body>`.
+  isolation: isolate;
+}
+
 div.typ-workspace-root {
   position: absolute;
   // fix: .typ-workspace-root will cover `<content>` in Electron.
