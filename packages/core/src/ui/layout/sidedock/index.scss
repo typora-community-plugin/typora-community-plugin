@@ -15,6 +15,7 @@
     top: var(--typ-workspace-top);
     right: 0;
     bottom: var(--typ-footer-height);
+    border-top: solid 1px rgb(var(--typ-border-color));
     border-left: solid 1px rgb(var(--typ-border-color));
   }
 
@@ -26,6 +27,50 @@
     .sidedock-content,
     .workspace-sidedock-empty-state {
       display: none !important;
+    }
+  }
+
+  // Tab group
+  .typ-workspace-tabs {
+    border-left: 0;
+
+    .typ-tabs {
+      justify-content: center;
+
+      &::after {
+        display: none;
+      }
+    }
+
+    .typ-tab {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      padding: 0 8px;
+      line-height: 1;
+      border: 0;
+      background-color: transparent;
+      transition: background-color 0.15s ease;
+
+      .typ-file-icon {
+        font-size: .75rem;
+      }
+
+      &:not(.active) {
+        .typ-file-basename,
+        .typ-file-ext {
+          display: none;
+        }
+      }
+    }
+
+    .typ-tab.active,
+    &.mod-active .typ-tab.active {
+      border: 0;
+      border-radius: 4px;
+      background-color: var(--active-file-bg-color);
     }
   }
 
@@ -54,7 +99,7 @@
     align-items: center;
     justify-content: center;
     height: 100%;
-    padding: 16px;
+    padding: 1rem;
     text-align: center;
 
     p.u-muted {

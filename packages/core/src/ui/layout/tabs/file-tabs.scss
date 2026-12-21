@@ -1,3 +1,8 @@
+.typ-tabs::after {
+  border-top: solid 1px rgb(var(--typ-border-color));
+  background-color: var(--side-bar-bg-color);
+}
+
 .typ-tab .typ-file-icon {
   margin-right: 0.5rem;
 }
