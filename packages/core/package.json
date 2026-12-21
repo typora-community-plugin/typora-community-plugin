@@ -1,6 +1,6 @@
 {
   "name": "@typora-community-plugin/core",
-  "version": "2.10.107",
+  "version": "2.10.120",
   "description": "Typora Plugin Core's types for plugin development.",
   "type": "module",
   "main": "",

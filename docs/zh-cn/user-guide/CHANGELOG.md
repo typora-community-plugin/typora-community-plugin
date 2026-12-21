@@ -1,5 +1,33 @@
 # 更新日志
 
+## v2.10.120
+
+- **侧栏**
+  - fix(core/ui/sidebar): 隔离插件面板与 Typora 原生布局，显示插件面板时隐藏 macOS 原生标题栏 [#102](https://github.com/typora-community-plugin/typora-community-plugin/issues/102)
+
+- **工作区**
+  - feat(core/ui/statusbar): macOS 新增兼容状态栏，支持插件状态栏项目与 `showStatusBar` 设置 [#129](https://github.com/typora-community-plugin/typora-community-plugin/issues/129)
+  - feat(core/ui/statusbar): 新增「切换状态栏」命令
+  - feat(core/ui/layout/sidedock): 新增「切换右侧栏」命令
+  - feat(core/ui/layout/sidedock): 右侧栏标签右键菜单支持启用或禁用标签页 [#129](https://github.com/typora-community-plugin/typora-community-plugin/issues/129)
+  - fix(core/ui/layout/tabs): 标签拖放改为比较容器元素，并按子节点归属确定活动叶子
+  - fix(core/ui): 防止活动叶子与标签节点缺失时出错
+  - fix(core/ui): 对齐 macOS 下工作区顶部与侧栏
+  - refactor(core/ui/layout): 调整文件标签、右侧栏面板标签样式
+
+- **设置**
+  - feat(core/config): 新增「打开配置目录」命令，并改进配置切换时的命令注册生命周期
+
+- **开发者**
+  - feat(types): 扩充 Typora API 声明并添加 `@since` 版本标注
+  - fix(core/ui): 提升 modal 与 notice 层级至编辑器工具栏之上
+  - fix(core/ui/editor): Typora 1.1+ 使用选项对象调用 `reloadContent()`
+
+- **插件更新**
+  - [code-folding][]
+    - feat: 支持更多 CodeMirror 语言的折叠功能
+    - fix: 在 CodeMirror 模式定义后再进行装饰，以防止抛错
+
 ## v2.10.107
 
 - **侧栏**

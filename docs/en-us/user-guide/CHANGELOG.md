@@ -1,5 +1,33 @@
 # Changelog
 
+## v2.10.120
+
+- **Sidebar**
+  - fix(core/ui/sidebar): isolate plugin panels from Typora's native layout, and hide the macOS native title bar when showing plugin panels [#102](https://github.com/typora-community-plugin/typora-community-plugin/issues/102)
+
+- **Workspace**
+  - feat(core/ui/statusbar): add a compatible status bar on macOS, supporting plugin status bar items and the `showStatusBar` setting [#129](https://github.com/typora-community-plugin/typora-community-plugin/issues/129)
+  - feat(core/ui/statusbar): add a "Toggle Status Bar" command
+  - feat(core/ui/layout/sidedock): add a "Toggle Right Sidebar" command
+  - feat(core/ui/layout/sidedock): right sidebar tab context menu supports enabling or disabling tabs [#129](https://github.com/typora-community-plugin/typora-community-plugin/issues/129)
+  - fix(core/ui/layout/tabs): compare container elements for tab drag-and-drop, and determine the active leaf by child node ownership
+  - fix(core/ui): prevent errors when the active leaf or tab node is missing
+  - fix(core/ui): align the top of the workspace with the sidebar on macOS
+  - refactor(core/ui/layout): adjust styles for file tabs and right sidebar panel tabs
+
+- **Settings**
+  - feat(core/config): add an "Open Config Directory" command, and improve the command registration lifecycle when switching configs
+
+- **Developer**
+  - feat(types): expand Typora API declarations and add `@since` version annotations
+  - fix(core/ui): raise modal and notice layers above the editor toolbar
+  - fix(core/ui/editor): use an options object to call `reloadContent()` on Typora 1.1+
+
+- **Plugin Update**
+  - [code-folding][]
+    - feat: support code folding for more CodeMirror languages
+    - fix: decorate after CodeMirror mode definitions to prevent errors
+
 ## v2.10.107
 
 - **Sidebar**
