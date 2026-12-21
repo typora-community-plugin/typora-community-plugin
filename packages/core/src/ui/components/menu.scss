@@ -16,7 +16,8 @@
     }
   }
 
-  > a > .typ-menu-icon {
+  > a > .typ-menu-icon,
+  > a > .typ-menu-check {
     position: absolute;
     top: 50%;
     left: .8rem;

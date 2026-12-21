@@ -8,10 +8,13 @@ import { useSettingEffect } from 'src/settings/use-setting-effect'
 import type { Workspace } from 'src/ui/workspace'
 import { beginDrag } from 'src/utils/pointer/drag'
 import type { WorkspaceSplit } from '../split'
+import { onSidedockTabsContextMenu } from '../tabs/contextmenu'
+import type { WorkspaceLeaf } from '../workspace-leaf'
 import type { WorkspaceNode } from '../workspace-node'
 import { WorkspaceParent } from '../workspace-parent'
 import type { WorkspaceRootEvents } from '../workspace-root'
 import { ensureRightSidedockLeaf } from '../workspace-utils'
+import type { SidedockTabs } from './tabs'
 
 
 /**
@@ -95,6 +98,12 @@ export class WorkspaceSidedock extends WorkspaceParent {
           scope: 'global',
           callback: () => this.toggle(),
         }))
+
+      this.registry.registerDomEvent(
+        this.containerEl,
+        'contextmenu',
+        onSidedockTabsContextMenu(this),
+      )
     }
 
     useSettingEffect([KEY_OF_ENABLED_PLUGINS, PLUGIN_WORKSPACE_ID], (isEnabled) => {
@@ -144,10 +153,7 @@ export class WorkspaceSidedock extends WorkspaceParent {
       this.contentEl.appendChild(child.containerEl)
     }
 
-    // Hide empty state when there are children
-    if (this.children.length > 0) {
-      this.emptyStateEl.style.display = 'none'
-    }
+    this.updateEmptyState()
   }
 
   protected _removeChild(child: WorkspaceNode): void {
@@ -156,14 +162,25 @@ export class WorkspaceSidedock extends WorkspaceParent {
     child.setParent(null)
     child.containerEl.remove()
 
-    // Show empty state when no children remain
-    if (this.children.length === 0) {
-      this.emptyStateEl.style.display = ''
-      // Auto-collapse when last child is removed
-      if (!this.collapsed) {
-        this.collapse()
-      }
+    this.updateEmptyState()
+
+    // Auto-collapse when last child is removed
+    if (this.children.length === 0 && !this.collapsed) {
+      this.collapse()
     }
+  }
+
+  /**
+   * Show the empty state when there are no children or all tabs are disabled.
+   */
+  updateEmptyState(): void {
+    const hasEnabledChild = this.children.some(child => {
+      if (child.type !== 'tabs') return true
+      const tabs = child as SidedockTabs
+      return tabs.children.some(node =>
+        node.type !== 'leaf' || tabs.isTabEnabled((node as WorkspaceLeaf).state.path))
+    })
+    this.emptyStateEl.style.display = hasEnabledChild ? 'none' : ''
   }
 
   /** Mouse drag to resize the dock */

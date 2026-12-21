@@ -1,5 +1,8 @@
 import { useService } from "src/common/service"
 import { Menu } from "src/ui/components/menu"
+import type { WorkspaceSidedock } from "../sidedock"
+import type { SidedockTabs } from '../sidedock/tabs'
+import type { WorkspaceLeaf } from "../workspace-leaf"
 import type { WorkspaceRoot } from "../workspace-root"
 import { splitDown, splitRight } from "../workspace-utils"
 import type { WorkspaceTabs } from "."
@@ -70,6 +73,38 @@ export function onTabsContextMenu(
               setTimeout(() => splitDown(clickedTabPath), 167)
             })
         })
+    }
+
+    menu.showAtMouseEvent(event)
+  }
+}
+
+export function onSidedockTabsContextMenu(sidedock: WorkspaceSidedock) {
+  const menu = new Menu()
+
+  return (event: MouseEvent) => {
+    const target = event.target as HTMLElement | null
+    if (!target?.closest('.typ-tabs-wrapper')) return
+
+    const tabs = sidedock.findNode(node => node.type === 'tabs') as SidedockTabs | null
+    const leaves = (tabs?.children ?? []).filter((node): node is WorkspaceLeaf => node.type === 'leaf')
+    if (!tabs || leaves.length === 0) return
+
+    event.preventDefault()
+    menu.empty()
+
+    for (const leaf of leaves) {
+      const path = leaf.state.path
+      const title = tabs.tabHeader.getTabById(path)?.getAttribute('title') || path
+      menu.addItem(item => {
+        item
+          .setKey(path)
+          .setTitle(title)
+          .setChecked(tabs.isTabEnabled(path))
+          .onClick(() => {
+            tabs.setTabEnabled(path, !tabs.isTabEnabled(path))
+          })
+      })
     }
 
     menu.showAtMouseEvent(event)

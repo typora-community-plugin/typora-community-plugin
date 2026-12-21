@@ -21,6 +21,7 @@ On the right side of the status bar, to the left of "Word count", there is a "To
 | Auto-collapse | The sidebar collapses automatically when dragged below about 50 pixels wide |
 | Restore width | Expanding it again returns to the previous width, with a minimum of 280 pixels |
 | View an empty sidebar | If no plugin adds a view to the right sidebar, it shows "This sidebar is empty." |
+| Enable / disable a tab | Right-click the tab bar and check or uncheck the tab in the menu |
 
 ## Notes and limitations
 

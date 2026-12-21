@@ -19,6 +19,7 @@ import type { InputBox, QuickPick } from "src/ui/components/quick-open"
 import type { MarkdownEditor } from "src/ui/editor/markdown-editor"
 import type { MarkdownRenderer } from "src/ui/editor/markdown-renderer"
 import type { WorkspaceFloating } from "src/ui/layout/floating"
+import type { SidedockTabs } from "src/ui/layout/sidedock/tabs"
 import type { Direction, WorkspaceSplit } from "src/ui/layout/split"
 import type { WorkspaceTabs } from "src/ui/layout/tabs"
 import type { WorkspaceRoot } from "src/ui/layout/workspace-root"
@@ -65,6 +66,7 @@ type ServiceMap = {
   'workspace-floating'(): WorkspaceFloating
   'workspace-split'(direction: Direction): WorkspaceSplit
   'workspace-tabs'(): WorkspaceTabs
+  'sidedock-tabs'(): SidedockTabs
 }
 
 const services: Partial<ServiceMap> = {}

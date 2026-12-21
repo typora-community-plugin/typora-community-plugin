@@ -22,6 +22,7 @@ import { Notice } from "./ui/components/notice"
 import { InputBox, QuickPick } from "./ui/components/quick-open"
 import { MarkdownEditor } from "./ui/editor/markdown-editor"
 import { MarkdownRenderer } from "./ui/editor/markdown-renderer"
+import { SidedockTabs } from "./ui/layout/sidedock/tabs"
 import { WorkspaceSplit } from "./ui/layout/split"
 import { WorkspaceTabs } from "./ui/layout/tabs"
 import { DEFAULT_RIBBON_SETTINGS, WorkspaceRibbon } from "./ui/ribbon/workspace-ribbon"
@@ -127,6 +128,7 @@ registerService('workspace-root', memorize(() => useService('workspace').rootSpl
 registerService('workspace-floating', memorize(() => useService('workspace').floatingSplit))
 registerService('workspace-split', ([direction]) => new WorkspaceSplit(direction))
 registerService('workspace-tabs', () => new WorkspaceTabs())
+registerService('sidedock-tabs', () => new SidedockTabs())
 
 registerService('metadata-manager', memorize(() => {
   const metadata = new MetadataManager()

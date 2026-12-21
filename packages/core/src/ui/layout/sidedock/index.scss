@@ -62,6 +62,10 @@
           display: none;
         }
       }
+
+      &.is-disabled {
+        display: none;
+      }
     }
 
     .typ-tab.active,
@@ -69,6 +73,10 @@
       border: 0;
       border-radius: 4px;
       background-color: var(--active-file-bg-color);
+    }
+
+    .typ-workspace-tab-content > .typ-workspace-leaf.is-disabled {
+      display: none;
     }
   }
 

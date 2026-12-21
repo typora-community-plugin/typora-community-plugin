@@ -206,6 +206,7 @@ this.app.commands.run(
 | `WorkspaceParent` | 可包含子节点：`appendChild()`、`insertChild()`、`replaceChild()`、`removeChild()`、`eachNodes()`、`findNode()`、`filterNodes()`、`eachLeaves()`。 |
 | `WorkspaceLeaf` | 标签页：`state`、`viewType`、`view`、`setState()`。 |
 | `WorkspaceTabs` | 标签页组：`activeLeaf`、`toggleTab()`、`renameTab()`、`removeTab()`、`removeOthers()`、`removeRight()`。 |
+| `SidedockTabs` | 右侧栏标签页组（继承 `WorkspaceTabs`）：额外支持 `isTabEnabled()`、`setTabEnabled()`，并过滤已禁用的标签页。 |
 | `WorkspaceSplit` | 分栏：`direction` 为 `'horizontal'` 或 `'vertical'`。 |
 | `WorkspaceSidedock` | 右侧栏：`size`、`collapsed`、`collapse()`、`expand()`、`toggle()`、`setSize()`。 |
 

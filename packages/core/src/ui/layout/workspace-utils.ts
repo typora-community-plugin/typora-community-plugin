@@ -9,6 +9,7 @@ import { closable } from "./floating/closable"
 import { draggable } from "./floating/draggable"
 import { resizable } from "./floating/resizable"
 import { defaultTheme, windowTheme } from "./floating/theme"
+import type { SidedockTabs } from "./sidedock/tabs"
 import type { Direction, WorkspaceSplit } from "./split"
 import type { WorkspaceTabs } from "./tabs"
 import { WorkspaceLeaf } from "./workspace-leaf"
@@ -127,13 +128,20 @@ export function ensureRightSidedockLeaf(uri: string) {
   const workspace = useService('workspace')
   const type = (uri.match(RE_TYPE) ?? [])[1]
   const existing = workspace.rightSplit.findLeaf(leaf => leaf.type === type)
-  if (existing) return
+  if (existing) {
+    const tabs = existing.parent as SidedockTabs | null
+    if (tabs && !tabs.isTabEnabled(existing.state.path)) {
+      tabs.setTabEnabled(existing.state.path, true)
+      tabs.toggleTab(existing.state.path)
+    }
+    return
+  }
 
-  const tabs = workspace.rightSplit.findNode(leaf => leaf.type === 'tabs') as WorkspaceTabs ?? useService('workspace-tabs')
+  const tabs = workspace.rightSplit.findNode(leaf => leaf.type === 'tabs') as SidedockTabs ?? useService('sidedock-tabs')
   const leaf = createCustomLeaf(uri)
 
   tabs.appendChild(leaf)
-  workspace.rightSplit.appendChild(tabs)
+  if (tabs.parent !== workspace.rightSplit) workspace.rightSplit.appendChild(tabs)
 }
 
 // ---------- workspace.floatingSplit ----------

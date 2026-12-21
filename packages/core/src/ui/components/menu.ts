@@ -126,8 +126,10 @@ export class MenuItem {
   protected containerEl: HTMLElement
   private anchorEl: HTMLElement
   private iconEl: HTMLElement
+  private checkEl?: HTMLElement
 
-  private title: string
+  private title = ''
+  private checked?: boolean
 
   /**
    * Private constructor. Use {@link Menu.addItem} instead.
@@ -162,9 +164,23 @@ export class MenuItem {
     return this
   }
 
+  setChecked(checked: boolean): this {
+    this.checked = checked
+    this.containerEl.classList.toggle('is-checked', checked)
+    this.anchorEl.setAttribute('role', 'menuitemcheckbox')
+    this.anchorEl.setAttribute('aria-checked', String(checked))
+    this._setContent()
+    return this
+  }
+
   private _setContent() {
     this.anchorEl.innerText = this.title
     this.iconEl && this.anchorEl.prepend(this.iconEl)
+
+    if (this.checked) {
+      this.checkEl ??= html`<i class="fa fa-check typ-menu-check" aria-hidden="true"></i>`
+      this.anchorEl.prepend(this.checkEl)
+    }
   }
 
   onClick(callback: (evt: MouseEvent | KeyboardEvent) => any): this {

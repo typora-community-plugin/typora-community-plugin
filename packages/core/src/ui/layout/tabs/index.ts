@@ -85,9 +85,9 @@ export class WorkspaceTabs extends WorkspaceParent {
 
   // --------- Tab Operators ---------
 
-  private _activeLeaf!: WorkspaceLeaf
+  protected _activeLeaf: WorkspaceLeaf | undefined
 
-  get activeLeaf() {
+  get activeLeaf(): WorkspaceLeaf {
     return (this._activeLeaf && this.children.includes(this._activeLeaf)
       ? this._activeLeaf
       : this.children[0]) as WorkspaceLeaf

@@ -206,6 +206,7 @@ Floating views can be configured in `leaf.state`:
 | `WorkspaceParent` | Can contain child nodes: `appendChild()`, `insertChild()`, `replaceChild()`, `removeChild()`, `eachNodes()`, `findNode()`, `filterNodes()`, `eachLeaves()`. |
 | `WorkspaceLeaf` | A tab: `state`, `viewType`, `view`, `setState()`. |
 | `WorkspaceTabs` | A tab group: `activeLeaf`, `toggleTab()`, `renameTab()`, `removeTab()`, `removeOthers()`, `removeRight()`. |
+| `SidedockTabs` | Right sidebar tab group (extends `WorkspaceTabs`): adds `isTabEnabled()` and `setTabEnabled()`, and skips disabled tabs. |
 | `WorkspaceSplit` | A split: `direction` is `'horizontal'` or `'vertical'`. |
 | `WorkspaceSidedock` | Right sidebar: `size`, `collapsed`, `collapse()`, `expand()`, `toggle()`, `setSize()`. |
 
