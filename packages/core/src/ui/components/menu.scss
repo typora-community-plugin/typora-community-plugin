@@ -16,8 +16,16 @@
     }
   }
 
-  > a > .typ-menu-icon,
-  > a > .typ-menu-check {
+  // Match Typora's native context-menu check mark (`√`, U+221A).
+  > a.state-on::before {
+    content: '\221A';
+    display: inline;
+    width: auto;
+    margin-left: -10px;
+    margin-right: 10px;
+  }
+
+  > a > .typ-menu-icon {
     position: absolute;
     top: 50%;
     left: .8rem;

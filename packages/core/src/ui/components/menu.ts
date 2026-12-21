@@ -126,10 +126,8 @@ export class MenuItem {
   protected containerEl: HTMLElement
   private anchorEl: HTMLElement
   private iconEl: HTMLElement
-  private checkEl?: HTMLElement
 
   private title = ''
-  private checked?: boolean
 
   /**
    * Private constructor. Use {@link Menu.addItem} instead.
@@ -165,8 +163,9 @@ export class MenuItem {
   }
 
   setChecked(checked: boolean): this {
-    this.checked = checked
-    this.containerEl.classList.toggle('is-checked', checked)
+    // Typora marks enabled context-menu items with `state-on`, which renders
+    // the check mark via `.context-menu .state-on:before { content: '\221A' }`.
+    this.anchorEl.classList.toggle('state-on', checked)
     this.anchorEl.setAttribute('role', 'menuitemcheckbox')
     this.anchorEl.setAttribute('aria-checked', String(checked))
     this._setContent()
@@ -176,11 +175,6 @@ export class MenuItem {
   private _setContent() {
     this.anchorEl.innerText = this.title
     this.iconEl && this.anchorEl.prepend(this.iconEl)
-
-    if (this.checked) {
-      this.checkEl ??= html`<i class="fa fa-check typ-menu-check" aria-hidden="true"></i>`
-      this.anchorEl.prepend(this.checkEl)
-    }
   }
 
   onClick(callback: (evt: MouseEvent | KeyboardEvent) => any): this {

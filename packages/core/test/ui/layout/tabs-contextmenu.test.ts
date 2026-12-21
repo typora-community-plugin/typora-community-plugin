@@ -128,20 +128,21 @@ describe('SidedockTabs tab enabled state', () => {
 
 describe('MenuItem checked state', () => {
 
-  it('renders a check mark like Typora for checked items and nothing for unchecked items', () => {
+  it('uses Typora state-on check mark for checked items and nothing for unchecked items', () => {
     const menu = new Menu()
     menu.addItem(item => item.setKey('item').setTitle('Tab').setChecked(true))
 
     const anchor = menu.containerEl.querySelector('.typ-menuitem > a')!
     expect(anchor.getAttribute('role')).toBe('menuitemcheckbox')
     expect(anchor.getAttribute('aria-checked')).toBe('true')
-    expect(anchor.querySelector('.typ-menu-check')!.classList.contains('fa-check')).toBe(true)
+    expect(anchor.classList.contains('state-on')).toBe(true)
+    expect(anchor.textContent).toBe('Tab')
 
     const menu2 = new Menu()
     menu2.addItem(item => item.setKey('item').setTitle('Tab').setChecked(false))
     const anchor2 = menu2.containerEl.querySelector('.typ-menuitem > a')!
     expect(anchor2.getAttribute('aria-checked')).toBe('false')
-    expect(anchor2.querySelector('.typ-menu-check')).toBeNull()
+    expect(anchor2.classList.contains('state-on')).toBe(false)
   })
 })
 
