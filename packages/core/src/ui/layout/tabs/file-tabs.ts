@@ -1,7 +1,7 @@
 import './file-tabs.scss'
 import { useService } from "src/common/service"
 import path from "src/path"
-import { Tab, TabContainer } from "src/ui/components/tabs"
+import { Tab, TabContainer, type TabContainerProps } from "src/ui/components/tabs"
 import { truncate } from "src/utils"
 
 
@@ -11,6 +11,12 @@ export class FileTabContainer extends TabContainer {
 
   static hideTabExtension(isHide: boolean) {
     $(document.body).toggleClass('typ-file-ext--hide', isHide)
+  }
+
+  constructor(props: TabContainerProps) {
+    super(props)
+
+    this.containerEl.classList.add('typ-file-tabs-wrapper')
   }
 }
 

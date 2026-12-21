@@ -28,7 +28,7 @@
 
   --typ-shadow-color: var(--typ-color-gray-2);
 
-  --typ-border-color: var(--typ-color-gray-1);
+  --typ-border-color: 0, 0, 0, 0.07;
 
   @media (prefers-color-scheme: dark) {
     --typ-text-color: var(--typ-color-gray-2);
@@ -36,8 +36,6 @@
     --typ-light-bg-color: var(--typ-color-gray-5);
 
     --typ-shadow-color: var(--typ-color-gray-5);
-
-    --typ-border-color: var(--typ-color-gray-4b);
   }
 }
 

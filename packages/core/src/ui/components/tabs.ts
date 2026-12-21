@@ -4,7 +4,7 @@ import { html } from "src/utils"
 import { draggable } from "./draggable"
 
 
-interface TabContainerProps {
+export interface TabContainerProps {
   className?: string
   draggable?: boolean
   onToggle: (tabId: string, tabEl: HTMLElement) => void

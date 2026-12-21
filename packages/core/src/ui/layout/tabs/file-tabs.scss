@@ -1,12 +1,25 @@
-.typ-tabs::after {
-  border-top: solid 1px rgb(var(--typ-border-color));
+.typ-file-tabs-wrapper .typ-tabs {
   background-color: var(--side-bar-bg-color);
+
+  .typ-tab {
+    border: none;
+
+    &.active {
+      border: none;
+      border-top: var(--typ-indicator-width) solid var(--active-file-border-color, var(--typ-tab-border-color));
+      background-color: var(--bg-color);
+    }
+
+    .typ-file-icon {
+      margin-right: 0.5rem;
+    }
+  }
+
+  &::after {
+    border-bottom: none;
+  }
 }
 
-.typ-tab .typ-file-icon {
-  margin-right: 0.5rem;
-}
-
-.typ-file-ext--hide .typ-file-ext {
+.typ-file-ext--hide .typ-file-tabs-wrapper .typ-file-ext {
   display: none;
 }
