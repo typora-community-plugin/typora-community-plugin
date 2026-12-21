@@ -84,10 +84,10 @@ export class TabContainer extends View {
     if (isActive) tab.containerEl.classList.add('active')
   }
 
-  activeTab(tabEl: HTMLElement) {
+  activeTab(tabEl?: HTMLElement | null) {
     $('.typ-tab.active', this.containerEl).removeClass('active')
 
-    tabEl.classList.add('active')
+    tabEl?.classList.add('active')
   }
 
   closeTab(tabEl: HTMLElement) {

@@ -88,17 +88,20 @@ export class WorkspaceTabs extends WorkspaceParent {
   private _activeLeaf!: WorkspaceLeaf
 
   get activeLeaf() {
-    return this._activeLeaf ?? this.children[0] as WorkspaceLeaf
+    return (this._activeLeaf?.parent === this ? this._activeLeaf : this.children[0]) as WorkspaceLeaf
   }
 
   toggleTab(path: string, tabEl?: HTMLElement): WorkspaceLeaf {
-    this.activeLeaf.view.close()
+    const leaf = (this.children as WorkspaceLeaf[]).find(c => c.state.path === path)
+    if (!leaf) return this.activeLeaf
+
+    const prevLeaf = this.activeLeaf
+    if (prevLeaf && prevLeaf !== leaf) prevLeaf.view.close()
     this.tabContentEl.querySelector('.mod-active')?.classList.remove('mod-active')
 
     tabEl ??= this.tabHeader.getTabById(path)
     this.tabHeader.activeTab(tabEl)
 
-    const leaf = (this.children as WorkspaceLeaf[]).find(c => c.state.path === path)!
     leaf.containerEl.classList.add('mod-active')
     leaf.view.open()
 
@@ -120,10 +123,9 @@ export class WorkspaceTabs extends WorkspaceParent {
 
   removeTab(path: string, tabEl?: HTMLElement): void {
     tabEl ??= this.tabHeader.getTabById(path)
-    if (!tabEl) return
+    const leaf = (this.children as WorkspaceLeaf[]).find(c => c.state.path === path)
+    if (!tabEl || !leaf) return
     this.tabHeader.closeTab(tabEl)
-
-    const leaf = (this.children as WorkspaceLeaf[]).find(c => c.state.path === path)!
     leaf.view.close()
     super.removeChild(leaf)
 

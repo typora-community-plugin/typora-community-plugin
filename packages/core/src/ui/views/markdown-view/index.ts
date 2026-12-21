@@ -158,7 +158,11 @@ export class MarkdownView extends WorkspaceView {
             .findLeaf(leaf => leaf.viewType === MarkdownView.type &&
               leaf !== this.leaf &&
               !isLeafInSwap(leaf))
-          if (nextMdLeaf) (nextMdLeaf.parent as WorkspaceTabs).activeLeaf.view.onOpen()
+          if (nextMdLeaf) {
+            const nextTabs = nextMdLeaf.parent as WorkspaceTabs | null
+            const nextLeaf = nextTabs?.activeLeaf ?? nextMdLeaf
+            nextLeaf?.view?.onOpen()
+          }
         }
       } else {
         this._modeState = null

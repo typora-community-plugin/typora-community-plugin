@@ -2,7 +2,6 @@ import { useEventBus } from "src/common/eventbus"
 import { useService } from "src/common/service"
 import { memorize } from "src/utils"
 import type { WorkspaceLeaf } from "./workspace-leaf"
-import type { WorkspaceParent } from "./workspace-parent"
 
 /**
  * @example const [getActiveLeaf, setActiveLeaf] = useActiveLeaf()
@@ -11,8 +10,8 @@ const useActiveLeaf = memorize(() => {
   let _activeLeaf: WorkspaceLeaf | null
 
   function getActiveLeaf(rootSplit = useService('workspace-root')): WorkspaceLeaf | null {
-    if (!_activeLeaf?.parent) {
-      setActiveLeaf((rootSplit.children[0] as WorkspaceParent)?.children[0] as WorkspaceLeaf)
+    if (_activeLeaf?.type !== 'leaf' || !_activeLeaf.parent) {
+      setActiveLeaf(rootSplit.findLeaf(() => true))
     }
     return _activeLeaf
   }

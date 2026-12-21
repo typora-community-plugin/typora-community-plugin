@@ -38,7 +38,9 @@ export function createTabs(path?: string) {
 
 export function openFileInActiveTabs(file: string) {
   const workspace = useService('workspace')
-  const activeTabs = workspace.activeLeaf?.parent as WorkspaceTabs
+  const activeTabs = workspace.activeLeaf?.closest('tabs') as WorkspaceTabs | undefined
+    ?? workspace.rootSplit.findNode(node => node.type === 'tabs') as WorkspaceTabs | null
+  if (!activeTabs) return
   if (activeTabs.findLeaf(leaf => leaf.state.path === file)) {
     workspace.activeLeaf = activeTabs.toggleTab(file)
     return
