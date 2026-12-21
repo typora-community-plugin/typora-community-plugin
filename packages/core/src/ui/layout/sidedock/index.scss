@@ -15,7 +15,6 @@
     top: var(--typ-workspace-top);
     right: 0;
     bottom: var(--typ-footer-height);
-    border-top: solid 1px rgb(var(--typ-border-color));
     border-left: solid 1px rgb(var(--typ-border-color));
   }
 
@@ -35,11 +34,8 @@
     border-left: 0;
 
     .typ-tabs {
-      justify-content: center;
-
-      &::after {
-        display: none;
-      }
+      background-color: transparent;
+      font-size: .75rem;
     }
 
     .typ-tab {
@@ -48,7 +44,9 @@
       align-items: center;
       justify-content: center;
       box-sizing: border-box;
-      padding: 0 8px;
+      margin: 4px 3px;
+      height: calc(100% - 8px);
+      padding: 0 6px;
       line-height: 1;
       border: 0;
       background-color: transparent;
