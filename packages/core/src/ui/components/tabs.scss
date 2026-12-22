@@ -57,7 +57,11 @@
   }
 
   .typ-close::before {
+    display: inline-block;
     font-size: 1.5rem;
+    // The × glyph sits slightly below the line box's optical center at this
+    // size; nudge it up so it aligns with the tab text.
+    transform: translateY(-0.1rem);
   }
 
   &:only-child .typ-close {
