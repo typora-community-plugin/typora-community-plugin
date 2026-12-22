@@ -1,5 +1,14 @@
 # 更新日志
 
+## v2.10.123
+
+- **侧栏**
+  - fix(core/ui/sidebar/search): 修复 macOS 下搜索面板标题与输入框未对齐的问题
+
+- **工作区**
+  - fix(core/ui/components/ui): 对齐标签关闭图标与标签文字
+  - fix(core/ui/components/menu): 修复标签页的右键菜单在 macOS 下意外关闭的问题 [#130](https://github.com/typora-community-plugin/typora-community-plugin/issues/130)
+
 ## v2.10.120
 
 - **侧栏**

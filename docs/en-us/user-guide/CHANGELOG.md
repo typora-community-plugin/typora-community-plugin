@@ -1,5 +1,14 @@
 # Changelog
 
+## v2.10.123
+
+- **Sidebar**
+  - fix(core/ui/sidebar/search): fix the search panel header and input not being aligned on macOS
+
+- **Workspace**
+  - fix(core/ui/components/ui): align the tab close icon with the tab text
+  - fix(core/ui/components/menu): fix the tab context menu unexpectedly closing on macOS [#130](https://github.com/typora-community-plugin/typora-community-plugin/issues/130)
+
 ## v2.10.120
 
 - **Sidebar**
