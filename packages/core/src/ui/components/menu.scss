@@ -2,6 +2,10 @@
   display: none;
   width: unset;
   min-width: 224px;
+
+  &.typ-open {
+    display: block !important;
+  }
 }
 
 .typ-menuitem {

@@ -201,6 +201,6 @@ describe('onSidedockTabsContextMenu', () => {
     await new Promise(resolve => setTimeout(resolve, 0))
 
     expect(event.defaultPrevented).toBe(false)
-    expect(document.querySelector('.typ-menu.show')).toBeNull()
+    expect(document.querySelector('.typ-menu.typ-open')).toBeNull()
   })
 })

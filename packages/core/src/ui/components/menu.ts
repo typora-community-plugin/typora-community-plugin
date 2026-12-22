@@ -106,16 +106,20 @@ export class Menu extends View implements Closeable {
    */
   open() {
     setTimeout(() => {
-      $(this.containerEl).addClass('show')
+      $(this.containerEl).addClass('typ-open')
       this.component.registerDomEvent(document.body, 'click', event => {
-        if ((<HTMLElement>event.target).closest('.context-menu')) return
+        if ((<HTMLElement>event.target).closest('.typ-menu')) return
+        this.close()
+      })
+      this.component.registerDomEvent(document, 'keydown', event => {
+        if (event.key !== 'Escape') return
         this.close()
       })
     })
   }
 
   close(): this {
-    $(this.containerEl).removeClass('show')
+    $(this.containerEl).removeClass('typ-open')
     this.component.unload()
     return this
   }
@@ -164,7 +168,7 @@ export class MenuItem {
 
   setChecked(checked: boolean): this {
     // Typora marks enabled context-menu items with `state-on`, which renders
-    // the check mark via `.context-menu .state-on:before { content: '\221A' }`.
+    // the check mark via `.typ-menuitem > a.state-on::before` in menu.scss.
     this.anchorEl.classList.toggle('state-on', checked)
     this.anchorEl.setAttribute('role', 'menuitemcheckbox')
     this.anchorEl.setAttribute('aria-checked', String(checked))

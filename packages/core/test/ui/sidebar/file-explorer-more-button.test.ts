@@ -132,7 +132,7 @@ describe('FileExplorerMoreButton', () => {
 
     await new Promise(resolve => setTimeout(resolve, 10))
     const menu = document.querySelector<HTMLElement>('body > .typ-menu')!
-    expect(menu.classList.contains('show')).toBe(true)
+    expect(menu.classList.contains('typ-open')).toBe(true)
     expect(menu.style.left).toBe('100px')
     expect(menu.style.top).toBe('40px')
     expect([...menu.querySelectorAll('.typ-menuitem a')].map(el => el.textContent))
@@ -162,7 +162,7 @@ describe('FileExplorerMoreButton', () => {
     })
     await new Promise(resolve => setTimeout(resolve, 10))
     const menu = document.querySelector<HTMLElement>('body > .typ-menu')!
-    expect(menu.classList.contains('show')).toBe(true)
+    expect(menu.classList.contains('typ-open')).toBe(true)
     expect([...menu.querySelectorAll('.typ-menuitem a')].map(el => el.textContent))
       .toEqual(['(Empty)'])
 
