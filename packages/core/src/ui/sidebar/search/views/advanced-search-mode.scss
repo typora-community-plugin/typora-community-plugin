@@ -36,16 +36,39 @@
   }
 }
 
+// On macOS, Typora renders the search controls directly inside
+// `#ty-sidebar-search-tabs` (a flex row) instead of the block-level
+// `#file-library-search-panel` used on Windows. Let the header take its own
+// full-width row above the back button and input so it does not squeeze them.
+#ty-sidebar-search-tabs {
+  flex-wrap: wrap;
+
+  & > .ty-plugin-search-header {
+    flex: 0 0 100%;
+    order: -1;
+    box-sizing: border-box;
+    height: 34px;
+    padding: 0 16px;
+    margin-bottom: 0;
+  }
+}
+
 .ty-advanced-search-active {
   #file-library-search-input {
     padding-right: unset;
   }
 }
 
-#typora-sidebar .searchpanel-search-option-btn {
+// Align the native option buttons with the input below the header row.
+#typora-sidebar #file-library-search-panel .searchpanel-search-option-btn {
   top: 34px;
+}
 
-  .ty-advanced-search-active & {
-    right: -100px;
-  }
+#typora-sidebar #ty-sidebar-search-tabs .searchpanel-search-option-btn {
+  top: 44px; // header height (34px) + native top (10px)
+}
+
+.ty-advanced-search-active #typora-sidebar #file-library-search-panel .searchpanel-search-option-btn,
+.ty-advanced-search-active #typora-sidebar #ty-sidebar-search-tabs .searchpanel-search-option-btn {
+  display: none;
 }
